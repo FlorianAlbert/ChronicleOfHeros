@@ -16,7 +16,7 @@ public class AuthenticationBrowserTests(LandingPageFixture fixture) : IClassFixt
 #pragma warning disable CA1707 // Identifiers should not contain underscores
 
     /// <summary>
-    /// Verifies that the bootstrap Operator can sign in, is greeted by full name, and can sign out of Keycloak.
+    /// Verifies that the bootstrap Operator completes their profile and can sign out of Keycloak.
     /// </summary>
     /// <returns>A task representing the asynchronous operation.</returns>
     [Fact]
@@ -49,12 +49,10 @@ public class AuthenticationBrowserTests(LandingPageFixture fixture) : IClassFixt
             await page.Locator("#password-confirm").FillAsync(newPassword).ConfigureAwait(false);
             await page.Locator("#password-confirm").PressAsync("Enter").ConfigureAwait(false);
 
-            // The realm profile requires a name but leaves email optional.
-            await Assertions.Expect(page.GetByLabel("First name")).ToBeVisibleAsync().ConfigureAwait(false);
-            await AssertAuthenticationThemeAsync(page, paperColor).ConfigureAwait(false);
-            await page.GetByLabel("First name").FillAsync("Test").ConfigureAwait(false);
-            await page.GetByLabel("Last name").FillAsync("Operator").ConfigureAwait(false);
-            await page.GetByRole(AriaRole.Button, new() { Name = "Submit" }).ClickAsync().ConfigureAwait(false);
+            await Assertions.Expect(page.Locator("#firstName")).ToBeVisibleAsync().ConfigureAwait(false);
+            await page.Locator("#firstName").FillAsync("Test").ConfigureAwait(false);
+            await page.Locator("#lastName").FillAsync("Operator").ConfigureAwait(false);
+            await page.Locator("#lastName").PressAsync("Enter").ConfigureAwait(false);
 
             await Assertions.Expect(page).ToHaveURLAsync(new Uri(baseAddress, "/?from=sign-in").AbsoluteUri).ConfigureAwait(false);
             await Assertions.Expect(page.GetByText("Hi, Test Operator!", new() { Exact = true })).ToBeVisibleAsync().ConfigureAwait(false);

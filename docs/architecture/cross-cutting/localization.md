@@ -4,7 +4,10 @@ Scope: how the Web host selects the display language and resolves localized text
 Load when: changing supported display languages, culture selection, the display-language selector or cookie, or resource files and fallback.
 Parent: [ARCHITECTURE.md](../../../ARCHITECTURE.md) · Neighbours: [security.md](security.md), [observability.md](observability.md), [../hosts/web.md](../hosts/web.md)
 
-Only the Web host localizes. The API returns no localized text; its validation messages are English Identity error descriptions. Terms such as display language follow [GLOSSARY.md](../../../GLOSSARY.md).
+Only the Web host localizes. The API exposes no application responses. Account
+creation maps transport-neutral status values to localized page-owned messages;
+it never displays raw Keycloak errors. Terms such as display language follow
+[GLOSSARY.md](../../../GLOSSARY.md).
 
 ## Culture selection
 

@@ -45,13 +45,15 @@ flowchart LR
 |---|---|---|
 | bootstrap-operator-username | no | keycloak:CHRONICLE_BOOTSTRAP_USERNAME |
 | bootstrap-operator-password | yes | keycloak:CHRONICLE_BOOTSTRAP_PASSWORD |
+| account-management-client-secret | yes | keycloak:CHRONICLE_ACCOUNT_MANAGEMENT_SECRET, web:KeycloakAdministration__ClientSecret |
 
-Configure the two parameters through AppHost user secrets or deployment configuration.
+Configure the three parameters through AppHost user secrets or deployment configuration.
 For local development:
 
 ```powershell
 dotnet user-secrets set "Parameters:bootstrap-operator-username" "<username>" --project src\ChronicleOfHeros.AppHost
 dotnet user-secrets set "Parameters:bootstrap-operator-password" "<temporary-password>" --project src\ChronicleOfHeros.AppHost
+dotnet user-secrets set "Parameters:account-management-client-secret" "<random-client-secret>" --project src\ChronicleOfHeros.AppHost
 ```
 
 The realm import uses native environment placeholders for the login/logout callback
@@ -64,3 +66,35 @@ For an existing `chronicleofheroes` realm, select **chronicleofheros** under
 **Realm settings > Themes > Login theme** after starting Keycloak with the theme
 mount. Do not delete the realm or its database to apply a theme change. The
 account console, admin console, and email themes remain unchanged.
+
+## Account-creation configuration
+
+The imported confidential client `chronicleofheroes-account-management` enables
+only client-credentials authentication. Its service-account user has the
+`realm-management` roles `manage-users` and `view-realm`, permitting account
+provisioning and realm-role lookup without `master`-realm administration.
+Its secret is supplied only to Keycloak and Web, never to the public OIDC client
+or API. Keycloak's database also retains this confidential client configuration.
+
+For an existing realm, apply the following through Keycloak administration;
+the realm import will not update it:
+
+1. Create the confidential OpenID Connect client
+   `chronicleofheroes-account-management`, enable service accounts, disable
+   standard flow, implicit flow, and direct access grants, and set its secret to
+   the `account-management-client-secret` parameter. Include the `roles` and
+   `kc-admin-api` default scopes; Keycloak requires the latter's administration
+   audience on tokens used with the Admin REST API.
+2. Assign its service account the `realm-management` roles `manage-users` and
+   `view-realm`. Do not grant those administration roles to ordinary users.
+3. Add an **application roles** User Realm Role mapper to
+   `chronicleofheroes-web`: claim `application_roles`, String type, multivalued,
+   included in ID token, access token, and userinfo.
+4. In **Realm settings > User profile**, make email optional in both contexts.
+   Keep firstName and lastName required for users but optional for administrators,
+   so Operators can omit them during creation and Keycloak requests missing names
+   at first sign-in. Retain username validation.
+5. Keep Player and Operator as independent realm roles, not composites of one
+   another or of `default-roles-chronicleofheroes`. Keep public registration off.
+6. Restart Web with the matching administration secret and sign in again to
+   obtain the role claims. Never delete the realm or database to apply this change.

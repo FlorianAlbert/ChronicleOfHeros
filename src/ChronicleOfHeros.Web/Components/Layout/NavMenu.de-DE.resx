@@ -21,4 +21,7 @@
   <data name="PrimaryNavigation" xml:space="preserve">
     <value>Hauptnavigation</value>
   </data>
+  <data name="CreateUser" xml:space="preserve">
+    <value>Benutzer erstellen</value>
+  </data>
 </root>

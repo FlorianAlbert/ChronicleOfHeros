@@ -9,13 +9,16 @@ Parent: [ARCHITECTURE.md](../../../ARCHITECTURE.md) · Neighbours: [localization
 | Host | Authentication | Authorization | Browser protections |
 |---|---|---|---|
 | API | Keycloak JWT bearer (realm `chronicleofheroes`, audience `chronicleofheroes-api`) | Middleware without policies | No application endpoints; shared Development health endpoints only |
-| Web | Cookie session established through Keycloak OpenID Connect (authorization-code flow with PKCE, public client `chronicleofheroes-web`) | Middleware without policies; no page requires authentication | ASP.NET Core automatic CSRF protection (`Sec-Fetch-Site`/`Origin` checks), enforced on `POST /display-language` through form binding and on `POST /authentication/login` and `/logout` through `RequireAntiforgeryTokenAttribute`; HTTPS redirection; HSTS outside Development |
+| Web | Cookie session established through Keycloak OpenID Connect (authorization-code flow with PKCE, public client `chronicleofheroes-web`) | Operator policy requires realm role Operator on the account-creation page and each interactive submission | ASP.NET Core automatic CSRF protection (`Sec-Fetch-Site`/`Origin` checks) on HTTP form posts; login/logout additionally carry `RequireAntiforgeryTokenAttribute`; account creation uses the authenticated Blazor server circuit; HTTPS redirection; HSTS outside Development |
 
-The API has no protected operations yet. Neither host defines authorization policies, and the realm roles carried in tokens are not used for authorization.
+The API has no protected operations yet. Web uses the signed ID token's
+`application_roles` claim as its role claim type. Its Operator policy protects
+both rendering and interactive submission of `/users/create`; unauthorized signed-in users
+are redirected to `/access-denied`. No Player-only operations exist yet.
 
 ## Sign-in and sign-out
 
-- **Sign in:** `POST /authentication/login` challenges the OpenID Connect scheme. Keycloak authenticates the user, runs any required actions (the bootstrap Operator must update their password and complete the realm user profile on first sign-in; username, first name, and last name are required, while email is optional for end users) and redirects to `/signin-oidc`. Web then issues its authentication cookie and redirects to the validated local `returnUrl`.
+- **Sign in:** `POST /authentication/login` challenges the OpenID Connect scheme. Keycloak authenticates the user, runs required actions (the bootstrap Operator and newly enrolled users must replace their initial password and supply missing first/last names before sign-in completes) and redirects to `/signin-oidc`. Username is required; email is optional. Web then issues its authentication cookie and redirects to the validated local `returnUrl`.
 - **Sign out:** `POST /authentication/logout` signs out of the cookie and the OpenID Connect scheme. Keycloak's end-session endpoint receives the saved `id_token` as hint, ends the Keycloak session, and returns through `/signout-callback-oidc` to `/`.
 - **Display name:** inbound claims are not mapped. `preferred_username` is the name claim; the header shows the `name` claim when present.
 - **Authentication appearance:** the realm selects the repository-owned `chronicleofheros` login theme. It inherits Keycloak's templates, messages, validation, and scripts, adding frontend-matched styling and a product wordmark to sign-in, required-action, and authentication information/error pages. It changes no authentication flow or enabled account features; admin, account-console, and email themes remain Keycloak defaults.
@@ -26,13 +29,33 @@ The API has no protected operations yet. Neither host defines authorization poli
 - The ASP.NET Core authentication cookie (default `.AspNetCore.Cookies` name and options, chunked when large) carries the signed-in principal and, because `SaveTokens = true`, the OIDC tokens, encrypted with the default Data Protection keys. Short-lived OpenID Connect nonce and correlation cookies exist during sign-in.
 - CSRF protection is header-based, so there is no antiforgery cookie or form token.
 
+## Account creation
+
+Web installs the [account-management capability](../capabilities/account-management/components.md).
+Its confidential Keycloak client uses a server-held administration secret, separate
+from browser sign-in. Ordinary Operator users do not receive Keycloak administrative
+roles. The application enforces Operator authorization before invoking provisioning.
+
+Creation accepts no email and defaults to Player on, Operator off. The selections
+are independent, including both off. A random temporary password is returned only
+after account provisioning succeeds and is never recoverable through the application.
+The initial SSR response uses `Cache-Control: no-store` and `Pragma: no-cache`.
+Creation runs interactively on the server, checking Operator authorization on each
+submission and returning credentials only to that component's live result.
+Credentials are absent from prerendered HTML, URLs, cookies, browser storage, and logs.
+**Done** uses full navigation, and a `pagehide` handler removes the credential panel
+before browser-history restoration. Restoring the creation page from the back/forward
+cache reloads it, creating a fresh component rather than restoring credential state.
+The Operator records and delivers the credentials outside the application. Keycloak
+stores the password credential and requires `UPDATE_PASSWORD` at first sign-in.
+
 ## Transport
 
 - The API and Web launch profiles declare only `https` URLs (`https://localhost:7043`, `https://localhost:7098`); neither host has a plain-HTTP endpoint or `http` profile. The AppHost therefore gives each project resource a single `https` endpoint ([../system/deployment.md](../system/deployment.md)).
 - Web calls `UseHttpsRedirection()` and, outside Development, `UseHsts()`. The API has neither.
-- Web receives `https` service-discovery entries for `keycloak` and `api` ([../system/deployment.md](../system/deployment.md)) but makes no calls to the API. Both hosts resolve the Keycloak authority over HTTPS only.
+- Web receives `https` service-discovery entries for `keycloak` and `api` ([../system/deployment.md](../system/deployment.md)) but makes no calls to the API. It calls the Keycloak Admin API over HTTPS only. Both hosts resolve the Keycloak authority over HTTPS only.
 
 ## Known deviations
 
-- The API no longer implements the ASP.NET Core Identity/JWT design recorded in [ADR 0006](../../adr/0006-identity-backed-jwt-authentication.md); Keycloak is the identity provider. The Web cookie session keeps OIDC tokens in the encrypted cookie instead of the opaque Redis-backed session with server-held API tokens described by [ADR 0004](../../adr/0004-same-origin-web-api-gateway.md). Tracking: #96.
-- The current first-run/development realm import creates a Keycloak user with Player and Operator realm roles from Aspire parameters and requires `UPDATE_PASSWORD`. Only Keycloak receives the secret bootstrap password. This user is not Keycloak's `master`-realm administrator, and assigning realm roles does not implement application account management or authorization. The import skips an existing realm; it is not a tracked, verified production setup.
+- The Web cookie session keeps OIDC tokens in the encrypted cookie instead of the opaque Redis-backed session with server-held API tokens described by [ADR 0004](../../adr/0004-same-origin-web-api-gateway.md). Tracking: #96.
+- The current first-run/development realm import creates a Keycloak user with Player and Operator realm roles from Aspire parameters and requires `UPDATE_PASSWORD`. Only Keycloak receives the secret bootstrap password. This user is not Keycloak's `master`-realm administrator. The import skips an existing realm; it is not a tracked, verified production setup.

@@ -1,3 +1,6 @@
+using System.Net.Http.Headers;
+using System.Text.Json;
+
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
@@ -21,6 +24,7 @@ public sealed class LandingPageFixture : IAsyncLifetime
     private DistributedApplication? _app;
     private Func<HttpClient>? _createNoRedirectWebClient;
     private Func<HttpClient>? _createWebClient;
+    private readonly string _accountManagementSecret = Guid.NewGuid().ToString("N");
 
     private Uri BaseAddress { get; set; } = null!;
 
@@ -41,6 +45,7 @@ public sealed class LandingPageFixture : IAsyncLifetime
             .CreateAsync<Projects.ChronicleOfHeros_AppHost>().ConfigureAwait(false);
         appHost.Configuration["Parameters:bootstrap-operator-username"] = BootstrapUsername;
         appHost.Configuration["Parameters:bootstrap-operator-password"] = BootstrapPassword;
+        appHost.Configuration["Parameters:account-management-client-secret"] = _accountManagementSecret;
         _ = appHost.Services.AddHttpClient(NoRedirectWebClientName)
             .ConfigurePrimaryHttpMessageHandler(static () => new HttpClientHandler
             {
@@ -95,6 +100,32 @@ public sealed class LandingPageFixture : IAsyncLifetime
         apiClient.Timeout = TimeSpan.FromSeconds(90);
 
         return apiClient;
+    }
+
+    /// <summary>Creates an authenticated Keycloak client for verifying provisioned accounts.</summary>
+    /// <returns>A client restricted to the test realm's administration service account.</returns>
+    public async Task<HttpClient> CreateKeycloakAdministrationClientAsync()
+    {
+        HttpClient client = (_app ?? throw new InvalidOperationException("The application has not been started."))
+            .CreateHttpClient("keycloak", "http");
+        if (client.BaseAddress?.Scheme != Uri.UriSchemeHttps)
+        {
+            client.Dispose();
+            throw new InvalidOperationException("Keycloak administration requires an HTTPS endpoint.");
+        }
+        using FormUrlEncodedContent content = new(new Dictionary<string, string>
+        {
+            ["grant_type"] = "client_credentials",
+            ["client_id"] = "chronicleofheroes-account-management",
+            ["client_secret"] = _accountManagementSecret,
+        });
+        using HttpResponseMessage response = await client.PostAsync(
+            new Uri("/realms/chronicleofheroes/protocol/openid-connect/token", UriKind.Relative), content).ConfigureAwait(false);
+        _ = response.EnsureSuccessStatusCode();
+        using JsonDocument token = JsonDocument.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", token.RootElement.GetProperty("access_token").GetString());
+        return client;
     }
 
     /// <summary>

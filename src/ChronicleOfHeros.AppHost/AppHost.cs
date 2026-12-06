@@ -4,6 +4,7 @@ IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(ar
 
 IResourceBuilder<ParameterResource> bootstrapUsername = builder.AddParameter("bootstrap-operator-username");
 IResourceBuilder<ParameterResource> bootstrapPassword = builder.AddParameter("bootstrap-operator-password", secret: true);
+IResourceBuilder<ParameterResource> accountManagementSecret = builder.AddParameter("account-management-client-secret", secret: true);
 
 IResourceBuilder<PostgresServerResource> postgres = builder.AddPostgres("postgres");
 
@@ -13,6 +14,7 @@ IResourceBuilder<KeycloakResource> keycloak = builder.AddKeycloak("keycloak", 80
     .WithBindMount("./Keycloak/themes/chronicleofheros", "/opt/keycloak/themes/chronicleofheros", isReadOnly: true)
     .WithEnvironment("CHRONICLE_BOOTSTRAP_USERNAME", bootstrapUsername)
     .WithEnvironment("CHRONICLE_BOOTSTRAP_PASSWORD", bootstrapPassword)
+    .WithEnvironment("CHRONICLE_ACCOUNT_MANAGEMENT_SECRET", accountManagementSecret)
     .WithPostgres(keycloakDatabase);
 
 IResourceBuilder<DotnetProjectResource> api = builder.AddDotnetProject("api", "../ChronicleOfHeros.Api/ChronicleOfHeros.Api.csproj")
@@ -21,6 +23,7 @@ IResourceBuilder<DotnetProjectResource> api = builder.AddDotnetProject("api", ".
     .WaitFor(keycloak);
 
 IResourceBuilder<DotnetProjectResource> web = builder.AddDotnetProject("web", "../ChronicleOfHeros.Web/ChronicleOfHeros.Web.csproj")
+    .WithEnvironment("KeycloakAdministration__ClientSecret", accountManagementSecret)
     .WithHttpHealthCheck("/health")
     .WithReference(keycloak)
     .WaitFor(keycloak)

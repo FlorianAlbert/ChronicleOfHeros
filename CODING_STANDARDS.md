@@ -246,9 +246,11 @@ See [ADR 0002](docs/adr/0002-postgresql-as-the-datastore.md) and
 - The API currently has no application authentication, authorization, or
   application endpoints. Browser mutations require antiforgery validation.
   Keep the approved browser-session direction in
-  [ADR 0004](docs/adr/0004-same-origin-web-api-gateway.md); the removed
-  ASP.NET Core Identity/JWT implementation in ADR 0006 is not current code.
-  Authentication replacement remains tracked by #84.
+  [ADR 0004](docs/adr/0004-same-origin-web-api-gateway.md); the current cookie-session
+  deviation remains tracked by #96. Keycloak owns accounts and authentication
+  under [ADR 0006](docs/adr/0006-identity-backed-jwt-authentication.md).
+  Operator-mediated creation uses the account-management capability from Web;
+  administrative client credentials stay server-side, separate from browser OIDC.
 
 See also [ADR 0001](docs/adr/0001-aspire-orchestrated-distributed-architecture.md)
 and [ADR 0003](docs/adr/0003-blazor-static-rendering-with-interactive-server.md).

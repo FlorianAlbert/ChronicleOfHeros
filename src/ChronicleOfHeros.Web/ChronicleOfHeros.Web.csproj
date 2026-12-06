@@ -5,6 +5,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../ChronicleOfHeros.AccountManagement.Contracts/ChronicleOfHeros.AccountManagement.Contracts.csproj" />
+    <ProjectReference Include="../ChronicleOfHeros.AccountManagement.Keycloak/ChronicleOfHeros.AccountManagement.Keycloak.csproj" />
     <ProjectReference Include="../ChronicleOfHeros.ServiceDefaults/ChronicleOfHeros.ServiceDefaults.csproj" />
   </ItemGroup>
 

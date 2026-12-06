@@ -15,6 +15,11 @@ flowchart LR
     serviceDefaults["ChronicleOfHeros.ServiceDefaults"]
     appHostTests["ChronicleOfHeros.AppHost.Tests"]
     architectureTests["ChronicleOfHeros.Architecture.Tests"]
+    accountContracts["ChronicleOfHeros.AccountManagement.Contracts"]
+    accountKeycloak["ChronicleOfHeros.AccountManagement.Keycloak"]
+    accountKeycloak --> accountContracts
+    web --> accountContracts
+    web --> accountKeycloak
     api --> serviceDefaults
     web --> serviceDefaults
     appHostTests --> appHost
@@ -30,10 +35,12 @@ flowchart LR
 | `ChronicleOfHeros.AppHost` | Aspire orchestrator; adds hosts by path, not by reference | `Aspire.Hosting.Dotnet`, `Aspire.Hosting.Keycloak`, `Aspire.Hosting.PostgreSQL`, `CommunityToolkit.Aspire.Hosting.Keycloak.Extensions` |
 | `ChronicleOfHeros.Api` | Executable ASP.NET Core host; currently only shared health endpoints | `Aspire.Keycloak.Authentication` |
 | `ChronicleOfHeros.Web` | Executable host: Blazor Web App | `Aspire.Keycloak.Authentication` |
+| `ChronicleOfHeros.AccountManagement.Contracts` | Transport-neutral account-creation contract | None |
+| `ChronicleOfHeros.AccountManagement.Keycloak` | Account-management implementation using the Keycloak Admin API | `Microsoft.Extensions.Http.Resilience` |
 | `ChronicleOfHeros.ServiceDefaults` | Shared host defaults: telemetry, health, service discovery, resilience | `Microsoft.Extensions.Http.Resilience`, `Microsoft.Extensions.ServiceDiscovery`, `OpenTelemetry.*` (exporter, hosting, ASP.NET Core, HTTP, runtime) |
 | `ChronicleOfHeros.AppHost.Tests` | Distributed-application and Playwright browser tests | test only |
 | `ChronicleOfHeros.Architecture.Tests` | ArchUnitNET, project-file, and doc-conformance rules | test only |
 
 - Package versions are central in `Directory.Packages.props`.
-- There is no shared or "common" project, no capability project, and no `ChronicleOfHeros.Web.Client` project.
+- There is no shared or "common" project and no `ChronicleOfHeros.Web.Client` project.
 - `tests/ChronicleOfHeros.Architecture.Tests` enforces project-reference rules and checks every verified architecture view against the code, in both directions ([../conventions.md § Verified views](../conventions.md#verified-views)).

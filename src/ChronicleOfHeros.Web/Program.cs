@@ -1,3 +1,4 @@
+using ChronicleOfHeros.AccountManagement.Keycloak.DependencyInjection;
 using ChronicleOfHeros.Web.Components;
 using ChronicleOfHeros.Web.Endpoints;
 using ChronicleOfHeros.Web.Extensions;
@@ -11,6 +12,7 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.AddAccountManagement(options => options.EnableKeycloakAdministration());
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -28,7 +30,7 @@ builder.Services.AddAuthentication(options =>
         options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
         options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
     })
-    .AddCookie()
+    .AddCookie(options => options.AccessDeniedPath = "/access-denied")
     .AddKeycloakOpenIdConnect(
         serviceName: "keycloak",
         realm: "chronicleofheroes",
@@ -44,8 +46,10 @@ builder.Services.AddAuthentication(options =>
             options.SaveTokens = true;
             options.MapInboundClaims = false;
             options.TokenValidationParameters.NameClaimType = "preferred_username";
+            options.TokenValidationParameters.RoleClaimType = "application_roles";
         });
-builder.Services.AddAuthorizationBuilder();
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("Operator", policy => policy.RequireRole("Operator"));
 builder.Services.AddCascadingAuthenticationState();
 
 WebApplication app = builder.Build();

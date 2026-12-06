@@ -13,10 +13,10 @@ sequenceDiagram
     participant Api as api
     participant Web as web
     AppHost->>Postgres: start PostgreSQL
-    AppHost->>Keycloak: supply Web browser origin and bootstrap parameters
+    AppHost->>Keycloak: supply Web browser origin, bootstrap parameters, and administration secret
     Keycloak->>Postgres: initialize or load keycloakdb
     alt chronicleofheroes realm is absent
-        Keycloak->>Keycloak: import placeholders and initial Operator
+        Keycloak->>Keycloak: import placeholders, initial Operator, and administration client
     else realm already exists
         Keycloak->>Keycloak: skip realm import
     end
@@ -24,9 +24,13 @@ sequenceDiagram
     AppHost->>Api: poll GET /health
     Api-->>AppHost: healthy
     AppHost->>Web: start after Keycloak and API are healthy
+    Web->>Web: validate account-administration secret
 ```
 
 - The AppHost waits for Keycloak before starting API, and for Keycloak and API health before starting Web. The host health checks poll `/health`, which exists only in Development ([../cross-cutting/observability.md](../cross-cutting/observability.md)).
 - Web's browser-facing origin is resolved from its allocated endpoint, not its running process, so this configuration does not add a startup wait cycle.
 - The initial realm user has Player and Operator roles and must change the supplied password at first login. Startup never reprovisions a deleted user in an existing realm.
 - No application database or migration host is currently part of startup.
+- Keycloak and Web receive the account-management client secret. Existing realms
+  require the manual configuration in [deployment](../system/deployment.md);
+  startup does not synchronize client configuration or user-profile rules.

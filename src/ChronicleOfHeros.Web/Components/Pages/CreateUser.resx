@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="Title" xml:space="preserve"><value>Create user</value></data>
+  <data name="Username" xml:space="preserve"><value>Username</value></data>
+  <data name="FirstName" xml:space="preserve"><value>First name (optional)</value></data>
+  <data name="LastName" xml:space="preserve"><value>Last name (optional)</value></data>
+  <data name="Player" xml:space="preserve"><value>Player</value></data>
+  <data name="Operator" xml:space="preserve"><value>Operator</value></data>
+  <data name="Create" xml:space="preserve"><value>Create user</value></data>
+  <data name="Credentials" xml:space="preserve"><value>New user credentials</value></data>
+  <data name="Created" xml:space="preserve"><value>The user has been created.</value></data>
+  <data name="TemporaryPassword" xml:space="preserve"><value>Temporary password</value></data>
+  <data name="OneTimeWarning" xml:space="preserve"><value>This password is shown only once. Record it now and give the username and password to the user outside this application.</value></data>
+  <data name="PasswordChange" xml:space="preserve"><value>The user must change this password at first sign-in.</value></data>
+  <data name="Done" xml:space="preserve"><value>Done</value></data>
+  <data name="InvalidInput" xml:space="preserve"><value>Check the account details. Use a username of 3 to 255 characters without spaces or prohibited characters; names may contain up to 255 characters.</value></data>
+  <data name="UsernameExists" xml:space="preserve"><value>This username is already in use. Choose another username.</value></data>
+  <data name="ProvisioningFailed" xml:space="preserve"><value>The user could not be provisioned. No password is available. Ask the identity administrator to check for an incomplete account before trying again.</value></data>
+</root>

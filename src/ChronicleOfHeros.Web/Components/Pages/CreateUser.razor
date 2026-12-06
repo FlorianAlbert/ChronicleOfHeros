@@ -1,0 +1,118 @@
+@page "/users/create"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "Operator")]
+@using ChronicleOfHeros.AccountManagement.Contracts
+@using Microsoft.AspNetCore.Authorization
+@inject IUserRegistration Registration
+@inject IStringLocalizer<CreateUser> Localizer
+@inject IAuthorizationService Authorization
+@inject NavigationManager Navigation
+
+<PageTitle>@Localizer["Title"]</PageTitle>
+<div class="account-creation-page">
+    <div class="account-creation">
+        <h1>@Localizer["Title"]</h1>
+        @if (Result?.Status == CreateUserStatus.Created)
+        {
+            <section data-one-time-credentials aria-label="@Localizer["Credentials"]">
+                <p role="status">@Localizer["Created"]</p>
+                <p>@Localizer["OneTimeWarning"]</p>
+                <dl>
+                    <dt>@Localizer["Username"]</dt>
+                    <dd data-created-username>@Result.Username</dd>
+                    <dt>@Localizer["TemporaryPassword"]</dt>
+                    <dd><code data-temporary-password>@Result.TemporaryPassword</code></dd>
+                </dl>
+                <p>@Localizer["PasswordChange"]</p>
+            </section>
+            <a href="/users/create" data-enhance-nav="false">@Localizer["Done"]</a>
+        }
+        else
+        {
+            @if (Result is not null)
+            {
+                <p role="alert">@Localizer[Result.Status.ToString()]</p>
+            }
+            <EditForm Model="Input" OnValidSubmit="SubmitAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary role="alert" />
+                <div>
+                    <label for="new-username">@Localizer["Username"]</label>
+                    <InputText id="new-username" @bind-Value="Input.Username" required minlength="3" maxlength="255" autocomplete="off" />
+                </div>
+                <div>
+                    <label for="new-first-name">@Localizer["FirstName"]</label>
+                    <InputText id="new-first-name" @bind-Value="Input.FirstName" maxlength="255" />
+                </div>
+                <div>
+                    <label for="new-last-name">@Localizer["LastName"]</label>
+                    <InputText id="new-last-name" @bind-Value="Input.LastName" maxlength="255" />
+                </div>
+                <div class="role-selection">
+                    <label><InputCheckbox @bind-Value="Input.Player" /> @Localizer["Player"]</label>
+                    <label><InputCheckbox @bind-Value="Input.Operator" /> @Localizer["Operator"]</label>
+                </div>
+                <button type="submit" disabled="@(!Ready || Submitting)">@Localizer["Create"]</button>
+            </EditForm>
+        }
+    </div>
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private CreateUserForm Input { get; } = new() { Player = true };
+
+    private CreateUserResult? Result { get; set; }
+    private bool Submitting { get; set; }
+    private bool Ready { get; set; }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Ready = true;
+            StateHasChanged();
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        if (HttpContext is not null)
+        {
+            HttpContext.Response.Headers.CacheControl = "no-store";
+            HttpContext.Response.Headers.Pragma = "no-cache";
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (Submitting || Result?.Status == CreateUserStatus.Created)
+        {
+            return;
+        }
+
+        Submitting = true;
+        try
+        {
+            ArgumentNullException.ThrowIfNull(AuthenticationStateTask);
+            AuthenticationState state = await AuthenticationStateTask;
+            if (!(await Authorization.AuthorizeAsync(state.User, "Operator")).Succeeded)
+            {
+                Navigation.NavigateTo("/access-denied", forceLoad: true);
+                return;
+            }
+
+            Result = await Registration.CreateAsync(new(
+                Input.Username, Input.FirstName, Input.LastName, Input.Player, Input.Operator));
+        }
+        finally
+        {
+            Submitting = false;
+        }
+    }
+}

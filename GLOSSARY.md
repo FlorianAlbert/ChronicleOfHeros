@@ -2,9 +2,25 @@
 
 ## Player
 
-A human being who uses the platform to manage character data. Accounts,
-authentication, and account administration are not currently implemented.
-Non-human API clients and DM actors are outside the current scope.
+A human being who uses the platform to manage character data. The Player account
+role identifies this responsibility; it is independent of the Operator role.
+DM actors are outside the current scope.
+
+## Operator
+
+A user permitted to create other users' accounts. The Operator account role
+does not imply the Player role; an account may have either role, both, or neither.
+
+## Account enrollment
+
+Operator-mediated creation of a username/password account, with optional first
+and last names and independently selected roles. Email is not needed.
+
+## Temporary credential
+
+An automatically generated initial password disclosed only to the creating
+Operator in the creation result. The Operator delivers it with the username
+outside the application; the new user must replace it at first sign-in.
 
 ## Display language
 
