@@ -6,7 +6,9 @@ Keycloak owns username/password accounts and authentication. Operators create
 accounts through the account-management capability. Player and Operator are
 independent optional roles. Creation generates a temporary credential for
 out-of-application delivery, disclosed only in the creation result; Keycloak
-requires password replacement before sign-in completes. Email is optional.
+requires password replacement before sign-in completes. Sign-in uses the username.
+Email is not collected in user-facing flows or shared with Web; Keycloak retains
+the built-in attribute for realm administrators only.
 Names are optional during creation; Keycloak's user-profile requirements prompt
 for missing first and last names before sign-in completes. The application does
 not issue custom authentication tokens.

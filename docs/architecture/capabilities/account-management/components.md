@@ -84,8 +84,8 @@ sequenceDiagram
 
 The password has 128 bits of cryptographic randomness (32 hexadecimal characters).
 Keycloak receives a temporary password and `UPDATE_PASSWORD`; it completes no
-application sign-in until the user replaces it. Email is optional. Blank names
-are normalized to null and omitted from the creation payload. Names are optional
+application sign-in until the user replaces it. Enrollment does not collect email.
+Blank names are normalized to null and omitted from the creation payload. Names are optional
 for administrators; Keycloak's user-profile requirements prompt for missing first
 and last names before sign-in completes.
 All four Player/Operator combinations are valid. Public registration remains off.

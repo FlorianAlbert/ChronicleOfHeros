@@ -90,7 +90,8 @@ the realm import will not update it:
 3. Add an **application roles** User Realm Role mapper to
    `chronicleofheroes-web`: claim `application_roles`, String type, multivalued,
    included in ID token, access token, and userinfo.
-4. In **Realm settings > User profile**, make email optional in both contexts.
+4. In **Realm settings > User profile**, make email optional and limit both
+   view and edit permissions to administrators.
    Keep firstName and lastName required for users but optional for administrators,
    so Operators can omit them during creation and Keycloak requests missing names
    at first sign-in. Retain username validation.
@@ -98,3 +99,15 @@ the realm import will not update it:
    another or of `default-roles-chronicleofheroes`. Keep public registration off.
 6. Restart Web with the matching administration secret and sign in again to
    obtain the role claims. Never delete the realm or database to apply this change.
+
+For username-only sign-in on an existing realm, apply the email permissions in
+step 4 and make these additional changes in Keycloak administration:
+
+- Under **Realm settings > Login**, turn off **Login with email**. Keep **Email as
+  username**, **Verify email**, and **Forgot password** off.
+- Under **Authentication > Required actions**, turn off **Verify Email** and keep
+  **Update Email** off.
+- Under **Clients > chronicleofheroes-web > Client scopes**, remove the `email`
+  scope assignment. Sign out and back in to obtain fresh Web tokens.
+
+These settings do not clear addresses already stored by Keycloak.

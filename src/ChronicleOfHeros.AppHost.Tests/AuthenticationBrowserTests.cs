@@ -16,7 +16,7 @@ public class AuthenticationBrowserTests(LandingPageFixture fixture) : IClassFixt
 #pragma warning disable CA1707 // Identifiers should not contain underscores
 
     /// <summary>
-    /// Verifies that the bootstrap Operator completes their profile and can sign out of Keycloak.
+    /// Verifies that the bootstrap Operator signs in and completes their profile without email, then signs out.
     /// </summary>
     /// <returns>A task representing the asynchronous operation.</returns>
     [Fact]
@@ -30,6 +30,8 @@ public class AuthenticationBrowserTests(LandingPageFixture fixture) : IClassFixt
             await page.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).ClickAsync().ConfigureAwait(false);
 
             await AssertAuthenticationThemeAsync(page, paperColor).ConfigureAwait(false);
+            await Assertions.Expect(page.GetByLabel("Username", new() { Exact = true })).ToBeVisibleAsync().ConfigureAwait(false);
+            Uri accountPage = new(new Uri(page.Url), "/realms/chronicleofheroes/account/");
             await page.Locator("#username").FillAsync(_fixture.BootstrapUsername).ConfigureAwait(false);
             await page.Locator("#password").FillAsync("incorrect-password").ConfigureAwait(false);
             await page.Locator("#kc-login").ClickAsync().ConfigureAwait(false);
@@ -50,12 +52,18 @@ public class AuthenticationBrowserTests(LandingPageFixture fixture) : IClassFixt
             await page.Locator("#password-confirm").PressAsync("Enter").ConfigureAwait(false);
 
             await Assertions.Expect(page.Locator("#firstName")).ToBeVisibleAsync().ConfigureAwait(false);
+            await Assertions.Expect(page.Locator("input[name='email']")).ToHaveCountAsync(0).ConfigureAwait(false);
             await page.Locator("#firstName").FillAsync("Test").ConfigureAwait(false);
             await page.Locator("#lastName").FillAsync("Operator").ConfigureAwait(false);
             await page.Locator("#lastName").PressAsync("Enter").ConfigureAwait(false);
 
             await Assertions.Expect(page).ToHaveURLAsync(new Uri(baseAddress, "/?from=sign-in").AbsoluteUri).ConfigureAwait(false);
             await Assertions.Expect(page.GetByText("Hi, Test Operator!", new() { Exact = true })).ToBeVisibleAsync().ConfigureAwait(false);
+
+            _ = await page.GotoAsync(accountPage.AbsoluteUri).ConfigureAwait(false);
+            await Assertions.Expect(page.Locator("input[name='firstName']")).ToHaveValueAsync("Test").ConfigureAwait(false);
+            await Assertions.Expect(page.Locator("input[name='email']")).ToHaveCountAsync(0).ConfigureAwait(false);
+            _ = await page.GotoAsync(baseAddress.AbsoluteUri).ConfigureAwait(false);
 
             await page.GetByRole(AriaRole.Button, new() { Name = "Sign out" }).ClickAsync().ConfigureAwait(false);
 
