@@ -38,10 +38,8 @@ builder.Services.AddAuthentication(options =>
         {
             // The default "https+http://" authority fails the HTTPS metadata check; resolve HTTPS only.
             options.Authority = "https://keycloak/realms/chronicleofheroes";
-            options.SignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
             options.ClientId = "chronicleofheroes-web";
             options.ResponseType = OpenIdConnectResponseType.Code;
-            options.Scope.Add("chronicleofheroes:all");
             // Keeps the id_token for the Keycloak end-session request on sign-out.
             options.SaveTokens = true;
             options.MapInboundClaims = false;

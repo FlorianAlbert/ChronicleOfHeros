@@ -822,7 +822,6 @@
       "optionalClientScopes": [
         "address",
         "phone",
-        "chronicleofheroes:all",
         "offline_access",
         "organization",
         "microprofile-jwt"
@@ -1253,33 +1252,6 @@
             "access.token.claim": "true",
             "claim.name": "clientHost",
             "jsonType.label": "String"
-          }
-        }
-      ]
-    },
-    {
-      "id": "9addb4c6-b09d-46df-a693-b42d5c4d0f6b",
-      "name": "chronicleofheroes:all",
-      "description": "",
-      "protocol": "openid-connect",
-      "attributes": {
-        "include.in.token.scope": "true",
-        "include.in.openid.provider.metadata": "true",
-        "display.on.consent.screen": "true"
-      },
-      "protocolMappers": [
-        {
-          "id": "60fb1a13-282c-4721-9541-483ee6bcf9da",
-          "name": "chronicleofheroes-api audience",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-audience-mapper",
-          "consentRequired": false,
-          "config": {
-            "id.token.claim": "false",
-            "lightweight.claim": "false",
-            "access.token.claim": "true",
-            "introspection.token.claim": "true",
-            "included.custom.audience": "chronicleofheroes-api"
           }
         }
       ]
