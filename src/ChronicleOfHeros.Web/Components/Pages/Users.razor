@@ -1,0 +1,202 @@
+@page "/users"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "Operator")]
+@using ChronicleOfHeros.AccountManagement.Contracts
+@using Microsoft.AspNetCore.Authorization
+@inject IUserAdministration Administration
+@inject IAuthorizationService Authorization
+@inject IStringLocalizer<Users> Localizer
+@inject NavigationManager Navigation
+
+<PageTitle>@Localizer["Title"]</PageTitle>
+<div class="users-page">
+    <section class="users" aria-label="@Localizer["Title"]">
+        <h1>@Localizer["Title"]</h1>
+        <a class="action" href="/users/create">@Localizer["CreateUser"]</a>
+        @if (Message is not null)
+        {
+            <p role="@(Error ? "alert" : "status")">@Localizer[Message]</p>
+        }
+        @if (Rows is null)
+        {
+            @if (Busy)
+            {
+                <p role="status">@Localizer["Loading"]</p>
+            }
+            else if (Ready)
+            {
+                <button type="button" disabled="@Busy" @onclick="ReloadAsync">@Localizer["Retry"]</button>
+            }
+        }
+        else if (Rows.Count == 0)
+        {
+            <p>@Localizer["Empty"]</p>
+        }
+        else
+        {
+            @foreach (UserRow row in Rows)
+            {
+                bool self = row.User.Id == OperatorId;
+                <details @key="row.User.Id" data-user-id="@row.User.Id">
+                    <summary>
+                        <strong>@row.User.Username</strong>
+                        <span>@Localizer[row.User.Enabled ? "Enabled" : "Disabled"]</span>
+                        <span>@Localizer[row.User.SetupPending ? "SetupPending" : "SetupCompleted"]</span>
+                    </summary>
+                    <fieldset disabled="@Busy">
+                        <legend>@Localizer["Settings", row.User.Username]</legend>
+                        <div class="settings">
+                            <label><input type="checkbox" @bind="row.Player" /> @Localizer["Player"]</label>
+                            <label><input type="checkbox" @bind="row.Operator" disabled="@self" /> @Localizer["Operator"]</label>
+                            <label><input type="checkbox" @bind="row.Enabled" disabled="@self" /> @Localizer["Enabled"]</label>
+                        </div>
+                        @if (self)
+                        {
+                            <p>@Localizer["SelfProtection"]</p>
+                        }
+                        <button type="button" @onclick="() => SaveAsync(row)">@Localizer["Save"]</button>
+                        @if (row.ConfirmDelete)
+                        {
+                            <p>@Localizer["DeleteConfirmation", row.User.Username]</p>
+                            <button type="button" disabled="@self" @onclick="() => DeleteAsync(row)">@Localizer["ConfirmDelete"]</button>
+                            <button type="button" @onclick="() => row.ConfirmDelete = false">@Localizer["Cancel"]</button>
+                        }
+                        else
+                        {
+                            <button type="button" disabled="@self" @onclick="() => row.ConfirmDelete = true">@Localizer["Delete"]</button>
+                        }
+                    </fieldset>
+                </details>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private List<UserRow>? Rows { get; set; }
+    private string? OperatorId { get; set; }
+    private string? Message { get; set; }
+    private bool Error { get; set; }
+    private bool Busy { get; set; }
+    private bool Ready { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (HttpContext is not null)
+        {
+            HttpContext.Response.Headers.CacheControl = "no-store";
+            HttpContext.Response.Headers.Pragma = "no-cache";
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Ready = true;
+            await ReloadAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task<string?> AuthorizedOperatorAsync()
+    {
+        ArgumentNullException.ThrowIfNull(AuthenticationStateTask);
+        AuthenticationState state = await AuthenticationStateTask;
+        if (!(await Authorization.AuthorizeAsync(state.User, "Operator")).Succeeded)
+        {
+            Navigation.NavigateTo("/access-denied", forceLoad: true);
+            return null;
+        }
+
+        return state.User.FindFirst("sub")?.Value
+            ?? throw new InvalidOperationException("The authenticated Operator has no subject identifier.");
+    }
+
+    private async Task LoadAsync()
+    {
+        UserListResult result = await Administration.ListAsync();
+        if (result.Status == UserManagementStatus.Succeeded)
+        {
+            Rows = (result.Users ?? throw new InvalidOperationException("A successful account list is missing its users."))
+                .Select(user => new UserRow(user)).ToList();
+        }
+        else
+        {
+            Rows = null;
+            Message = "ListFailed";
+            Error = true;
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        if (Busy)
+        {
+            return;
+        }
+
+        Busy = true;
+        try
+        {
+            OperatorId = await AuthorizedOperatorAsync();
+            if (OperatorId is not null)
+            {
+                Message = null;
+                await LoadAsync();
+            }
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private async Task SaveAsync(UserRow row) => await MutateAsync(row, delete: false);
+
+    private async Task DeleteAsync(UserRow row) => await MutateAsync(row, delete: true);
+
+    private async Task MutateAsync(UserRow row, bool delete)
+    {
+        if (Busy)
+        {
+            return;
+        }
+
+        Busy = true;
+        try
+        {
+            string? operatorId = await AuthorizedOperatorAsync();
+            if (operatorId is null)
+            {
+                return;
+            }
+
+            UserManagementStatus status = delete
+                ? await Administration.DeleteAsync(operatorId, row.User.Id)
+                : await Administration.UpdateAsync(operatorId, new(row.User.Id, row.Player, row.Operator, row.Enabled));
+            Error = status != UserManagementStatus.Succeeded;
+            Message = Error ? status.ToString() : delete ? "Deleted" : "Saved";
+            await LoadAsync();
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private sealed class UserRow(UserSummary user)
+    {
+        public UserSummary User { get; } = user;
+        public bool Player { get; set; } = user.Player;
+        public bool Operator { get; set; } = user.Operator;
+        public bool Enabled { get; set; } = user.Enabled;
+        public bool ConfirmDelete { get; set; }
+    }
+}

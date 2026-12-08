@@ -1,7 +1,7 @@
 # Account management: components
 
-Scope: account creation, its contract, internal layers, and Keycloak provisioning.
-Load when: changing account creation, identity-provider administration, or capability composition.
+Scope: account creation and administration, their contracts, internal layers, and Keycloak integration.
+Load when: changing account management, identity-provider administration, or capability composition.
 Parent: [ARCHITECTURE.md](../../../../ARCHITECTURE.md) · Neighbours: [../../hosts/web.md](../../hosts/web.md), [../../cross-cutting/security.md](../../cross-cutting/security.md)
 
 ## Layers
@@ -26,35 +26,41 @@ flowchart LR
 
 ```mermaid
 classDiagram
-    class IUserRegistration {
+    class IUserAdministration {
         <<interface>>
         +CreateAsync(CreateUserRequest) CreateUserResult
+        +ListAsync() UserListResult
+        +UpdateAsync(string, UpdateUserRequest) UserManagementStatus
+        +DeleteAsync(string, string) UserManagementStatus
     }
-    class UserRegistration {
+    class UserAdministration {
         <<service>>
     }
-    class IAccountProvisioner {
+    class IAccountAdministration {
         <<interface>>
         +CreateAsync(NewAccount) CreateUserResult
+        +ListAsync() UserListResult
+        +UpdateAsync(UpdateUserRequest) UserManagementStatus
+        +DeleteAsync(string) UserManagementStatus
     }
     class NewAccount {
         <<rule>>
     }
-    class KeycloakAccountProvisioner {
+    class KeycloakAccountAdministration {
         <<service>>
     }
     class AccountManagementExtensions {
         <<registration>>
     }
-    UserRegistration ..|> IUserRegistration
-    UserRegistration ..> NewAccount : validate
-    UserRegistration --> IAccountProvisioner
-    KeycloakAccountProvisioner ..|> IAccountProvisioner
-    AccountManagementExtensions ..> UserRegistration : register
-    AccountManagementExtensions ..> KeycloakAccountProvisioner : register
+    UserAdministration ..|> IUserAdministration
+    UserAdministration ..> NewAccount : validate
+    UserAdministration --> IAccountAdministration
+    KeycloakAccountAdministration ..|> IAccountAdministration
+    AccountManagementExtensions ..> UserAdministration : register
+    AccountManagementExtensions ..> KeycloakAccountAdministration : register
 ```
 
-`UserRegistration` normalizes names and validates basic length/username constraints.
+`UserAdministration` normalizes names and validates basic length/username constraints.
 Keycloak additionally enforces its realm user-profile validators. `CreateUserResult`
 distinguishes invalid input, duplicate usernames, and provisioning failure; only
 success contains a username and temporary password. Its string representation
@@ -66,19 +72,19 @@ omits credentials.
 sequenceDiagram
     participant Operator
     participant Web as CreateUser InteractiveServer page
-    participant Registration as UserRegistration
-    participant Provisioner as KeycloakAccountProvisioner
+    participant Administration as UserAdministration
+    participant Provider as KeycloakAccountAdministration
     participant Keycloak
     Operator->>Web: Submit form over authenticated server circuit
     Web->>Web: Form validation and Operator authorization
-    Web->>Registration: CreateAsync(details and selected roles)
-    Registration->>Provisioner: CreateAsync(validated account)
-    Provisioner->>Keycloak: Client-credentials token
-    Provisioner->>Keycloak: Resolve selected realm roles
-    Provisioner->>Keycloak: Create disabled account with temporary password
-    Provisioner->>Keycloak: Assign selected roles
-    Provisioner->>Keycloak: Enable account
-    Provisioner-->>Web: Successful result and temporary password
+    Web->>Administration: CreateAsync(details and selected roles)
+    Administration->>Provider: CreateAsync(validated account)
+    Provider->>Keycloak: Client-credentials token
+    Provider->>Keycloak: Resolve selected realm roles
+    Provider->>Keycloak: Create disabled account with temporary password
+    Provider->>Keycloak: Assign selected roles
+    Provider->>Keycloak: Enable account
+    Provider-->>Web: Successful result and temporary password
     Web-->>Operator: Non-cacheable one-time credential display
 ```
 
@@ -102,4 +108,43 @@ this uncertainty instead of claiming the account was created.
 
 Registration validates `KeycloakAdministration:ClientSecret` at startup. Only the
 registration API and its provider-selection options are public implementation types.
-Listing, later role edits, password resets, and credential recovery are not implemented.
+Password resets and credential recovery are not implemented.
+
+## Administration flow
+
+```mermaid
+sequenceDiagram
+    participant Operator
+    participant Web as Users InteractiveServer page
+    participant Administration as UserAdministration
+    participant Provider as KeycloakAccountAdministration
+    participant Keycloak
+    Operator->>Web: Open list or submit account settings/deletion
+    Web->>Web: Check Operator authorization and obtain authenticated subject
+    Web->>Administration: ListAsync / UpdateAsync / DeleteAsync
+    Administration->>Administration: Reject self-disable, self-delete, or own Operator-role removal
+    Administration->>Provider: Allowed operation
+    Provider->>Keycloak: Client-credentials token
+    Provider->>Keycloak: List accounts and roles / change selected roles and enabled status / delete account
+    Provider-->>Web: List or explicit operation outcome
+    Web->>Administration: Reload list after mutation
+    Web-->>Operator: Current settings and localized outcome
+```
+
+Listing reads every Keycloak user page in batches of 100, excludes service accounts,
+loads Player/Operator realm-role mappings, and sorts usernames case-insensitively.
+`UserSummary.SetupPending` reflects nonempty Keycloak `requiredActions`; the UI
+labels this first-sign-in setup, not proof of a historical login. Login events
+are not retained and no persistent last-login/activity information is exposed.
+
+Updates independently add or remove the two application roles, preserving unrelated
+realm roles, then set the account's enabled status. `UserAdministration` compares
+the target ID with the authenticated Operator subject supplied by Web. Operators
+may change their own Player role, but cannot disable/delete themselves or remove
+their own Operator role. Both the UI and this application service enforce these rules.
+
+`UserManagementStatus` distinguishes success, a missing target, self-protection,
+and provider failure. Failed list results contain no partial list. Mutations are
+not retried or rolled back; errors explicitly report that some settings may have
+applied, and Web reloads the provider state. All administration uses the existing
+server-side confidential client and credential-free failure logging.

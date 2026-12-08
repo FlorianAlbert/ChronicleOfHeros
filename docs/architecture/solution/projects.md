@@ -35,7 +35,7 @@ flowchart LR
 | `ChronicleOfHeros.AppHost` | Aspire orchestrator; adds hosts by path, not by reference | `Aspire.Hosting.Dotnet`, `Aspire.Hosting.Keycloak`, `Aspire.Hosting.PostgreSQL`, `CommunityToolkit.Aspire.Hosting.Keycloak.Extensions` |
 | `ChronicleOfHeros.Api` | Executable ASP.NET Core host; currently only shared health endpoints | `Aspire.Keycloak.Authentication` |
 | `ChronicleOfHeros.Web` | Executable host: Blazor Web App | `Aspire.Keycloak.Authentication` |
-| `ChronicleOfHeros.AccountManagement.Contracts` | Transport-neutral account-creation contract | None |
+| `ChronicleOfHeros.AccountManagement.Contracts` | Transport-neutral account-creation and administration contracts | None |
 | `ChronicleOfHeros.AccountManagement.Keycloak` | Account-management implementation using the Keycloak Admin API | `Microsoft.Extensions.Http.Resilience` |
 | `ChronicleOfHeros.ServiceDefaults` | Shared host defaults: telemetry, health, service discovery, resilience | `Microsoft.Extensions.Http.Resilience`, `Microsoft.Extensions.ServiceDiscovery`, `OpenTelemetry.*` (exporter, hosting, ASP.NET Core, HTTP, runtime) |
 | `ChronicleOfHeros.AppHost.Tests` | Distributed-application and Playwright browser tests | test only |

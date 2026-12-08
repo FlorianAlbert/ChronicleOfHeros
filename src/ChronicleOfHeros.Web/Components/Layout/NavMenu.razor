@@ -8,7 +8,7 @@
     <nav id="primary-navigation" class="primary-navigation" aria-label="@Localizer["PrimaryNavigation"]">
         <NavLink class="navigation-link" href="/" Match="NavLinkMatch.All">@Localizer["Home"]</NavLink>
         <AuthorizeView Policy="Operator">
-            <NavLink class="navigation-link" href="/users/create">@Localizer["CreateUser"]</NavLink>
+            <NavLink class="navigation-link" href="/users">@Localizer["Users"]</NavLink>
         </AuthorizeView>
         <SectionOutlet SectionName="@NavigationSections.PageLinks" />
     </nav>

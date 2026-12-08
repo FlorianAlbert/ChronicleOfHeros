@@ -5,12 +5,16 @@ Load when: adding a capability, moving behavior between capabilities or hosts, o
 Parent: [ARCHITECTURE.md](../../../ARCHITECTURE.md) · Neighbours: [projects.md](projects.md)
 
 Account management is implemented by `ChronicleOfHeros.AccountManagement.Contracts`
-and `ChronicleOfHeros.AccountManagement.Keycloak`. It exposes `IUserRegistration.CreateAsync`
-for Operator-mediated account creation, with independent Player/Operator roles
+and `ChronicleOfHeros.AccountManagement.Keycloak`. It exposes one `IUserAdministration`
+contract. `CreateAsync` performs Operator-mediated account creation, with independent Player/Operator roles
 and a temporary credential returned only after provisioning succeeds.
+`ListAsync`, `UpdateAsync`, and `DeleteAsync` administer
+existing accounts, with enforced protection against an Operator disabling/deleting
+themselves or removing their own Operator role.
 
 Web installs the capability through `AddAccountManagement(options => options.EnableKeycloakAdministration())`
-and invokes its contract from the InteractiveServer creation form. The API exposes no
+and invokes its contracts from the Operator-only InteractiveServer user list and
+creation form. The list is the account-management navigation entry point. The API exposes no
 application operations and does not install this capability. Keycloak owns
 identity persistence; no application database or migrations are introduced.
 

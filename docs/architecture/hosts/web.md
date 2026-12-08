@@ -33,7 +33,8 @@ The AppHost's `api` service-discovery reference remains unused
 | Route | Kind | Behavior |
 |---|---|---|
 | `/`, `/error`, `/not-found` | Razor pages | Static server-side rendering |
-| `GET /users/create` | `CreateUser` Razor page | Operator-only InteractiveServer form; each interactive submission validates input and authorization, invokes `IUserRegistration.CreateAsync`, and renders localized errors or one-time credentials without redirecting secrets |
+| `GET /users` | `Users` Razor page | Operator-only InteractiveServer expandable account list; checks authorization before listing and every mutation, calls `IUserAdministration`, and reloads settings after updates/deletion |
+| `GET /users/create` | `CreateUser` Razor page | Operator-only InteractiveServer form; each interactive submission validates input and authorization, invokes `IUserAdministration.CreateAsync`, and renders localized errors or one-time credentials without redirecting secrets |
 | `/access-denied` | `AccessDenied` Razor page | Localized permission-denied page |
 | `POST /display-language` | `DisplayLanguageEndpoint` adapter | Binds `locale` and `returnUrl` from the form, so a request failing the automatic CSRF check is rejected with 400; stores the chosen culture in a cookie when supported, redirects (302) to a validated local return path ([../cross-cutting/localization.md](../cross-cutting/localization.md)) |
 | `POST /authentication/login` | `AuthenticationEndpoint` adapter | Requires the CSRF check; binds `returnUrl` from the form and starts the OpenID Connect challenge, returning to the validated local return path after sign-in |
@@ -79,7 +80,7 @@ classDiagram
 
 ## Render modes
 
-- Pages render statically by default. `CreateUser` opts into `@rendermode InteractiveServer` for form validation and submission. `App.razor` loads `blazor.web.js`, so enhanced navigation applies.
+- Pages render statically by default. `CreateUser` and `Users` opt into `@rendermode InteractiveServer` for account management. `App.razor` loads `blazor.web.js`, so enhanced navigation applies.
 - The interactive server renderer is registered and its endpoints mapped (`AddInteractiveServerComponents`, `AddInteractiveServerRenderMode`).
 - There is no WebAssembly client project or render mode.
 
@@ -94,6 +95,7 @@ flowchart TD
     NavMenu --> AuthStatus["Layout/AuthenticationStatus.razor<br/>AuthorizeView, form POST /authentication/login or /logout"]
     MainLayout --> Pages["Pages: Home /, Error /error, NotFound /not-found"]
     MainLayout --> CreateUser["Pages/CreateUser.razor<br/>Operator-only InteractiveServer form"]
+    MainLayout --> Users["Pages/Users.razor<br/>Operator-only InteractiveServer user list"]
     MainLayout --> AccessDenied["Pages/AccessDenied.razor"]
     Pages -.->|"SectionContent"| NavMenu
 ```
@@ -101,18 +103,29 @@ flowchart TD
 - `App.razor` sets `<html lang>` from the current UI culture and cascades `OriginalPathAndQuery` from the status-code re-execute feature. The selector and the sign-in form post that path, or else the current path, query, and fragment, as `returnUrl`.
 - `AuthenticationStatus` renders statically on every page, first in the navigation actions. Anonymous users see a **Sign in** button. Signed-in users see a localized greeting ("Hi, {name}!") with the `name` claim, falling back to `User.Identity.Name` (`preferred_username`) when it is empty, and a **Sign out** button.
 - `Routes` uses `AuthorizeRouteView` and an `AccessDenied` unauthorized view. The
-  navigation shows **Create user** only to Operators. Endpoint authorization also
-  protects direct creation requests; the interactive handler checks the Operator
-  policy against the cascading authentication state before every capability call.
+  navigation shows **Users** only to Operators, including on the landing page.
+  The user list links to **Create user**; navigation does not link directly to creation.
+  Endpoint authorization also protects direct list/creation requests; interactive
+  handlers check the Operator policy against the cascading authentication state
+  before every capability call.
 - `CreateUser` owns a `CreateUserForm` initialized with Player on/Operator off.
   `DataAnnotationsValidator` runs its localized `IValidatableObject` validation.
   Submission is disabled until the component is interactive and while creation
   is pending; the handler also rejects duplicate submissions. Names are optional
   during creation; no email field exists. Its live result replaces the form with
   one-time credentials, never embedded in prerendered HTML. The initial response
-  is non-cacheable. **Done** opens a fresh form through full navigation.
+  is non-cacheable. **Done** returns to the user list through full navigation;
+  the form also provides a back-to-list link.
   `one-time-credentials.js` removes the credential panel on `pagehide` and reloads
   creation pages restored from the back/forward cache.
+- `Users` loads accounts after becoming interactive, with a non-cacheable initial
+  response. Collapsed entries show username, enabled status, and Keycloak
+  first-sign-in setup pending/completed. Expanded entries edit Player, Operator,
+  and enabled status through **Save**, and offer confirmed **Delete**.
+  Self-disable, self-delete, and own Operator-role removal are disabled in the UI
+  and rejected by the capability using the authenticated subject. Operations are
+  serialized while pending; failures are localized and settings reload after
+  mutations. Failed listing offers **Retry**, not an empty success-shaped list.
 - `Home` is a static landing page with a hard-coded example character record; its navigation links are in-page anchors. It contributes no navigation actions.
 - Every page and layout component injects `IStringLocalizer<Self>` and owns a neutral (English) `.resx` and a `.de-DE.resx` beside it; the selector also uses `SharedResources` for language names.
 

@@ -3,7 +3,7 @@
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "Operator")]
 @using ChronicleOfHeros.AccountManagement.Contracts
 @using Microsoft.AspNetCore.Authorization
-@inject IUserRegistration Registration
+@inject IUserAdministration Administration
 @inject IStringLocalizer<CreateUser> Localizer
 @inject IAuthorizationService Authorization
 @inject NavigationManager Navigation
@@ -25,10 +25,11 @@
                 </dl>
                 <p>@Localizer["PasswordChange"]</p>
             </section>
-            <a href="/users/create" data-enhance-nav="false">@Localizer["Done"]</a>
+            <a href="/users" data-enhance-nav="false">@Localizer["Done"]</a>
         }
         else
         {
+            <a href="/users">@Localizer["BackToUsers"]</a>
             @if (Result is not null)
             {
                 <p role="alert">@Localizer[Result.Status.ToString()]</p>
@@ -107,7 +108,7 @@
                 return;
             }
 
-            Result = await Registration.CreateAsync(new(
+            Result = await Administration.CreateAsync(new(
                 Input.Username, Input.FirstName, Input.LastName, Input.Player, Input.Operator));
         }
         finally

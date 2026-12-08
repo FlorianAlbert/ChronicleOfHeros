@@ -1,0 +1,88 @@
+.users-page {
+    background: #f5f6f2;
+    box-sizing: border-box;
+    color: #1d2630;
+    min-height: 100vh;
+    padding: clamp(2rem, 6vw, 5rem) 1.25rem;
+    font: 1rem/1.6 "Trebuchet MS", sans-serif;
+}
+
+.users {
+    background: #fff;
+    border: 1px solid #1d2630;
+    box-shadow: 8px 8px 0 #d9ded5;
+    margin: 0 auto;
+    max-width: 60rem;
+    padding: clamp(1rem, 3vw, 2rem);
+}
+
+h1 {
+    font: 500 clamp(2rem, 5vw, 3rem)/1.1 Georgia, "Times New Roman", serif;
+    margin: 0 0 1.5rem;
+}
+
+details {
+    border-top: 1px solid #cbd1c9;
+    margin-top: 1rem;
+    padding-top: 1rem;
+}
+
+summary {
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+summary span {
+    color: #586169;
+    display: inline-block;
+    margin-left: 1rem;
+}
+
+fieldset {
+    border: 0;
+    margin: 1rem 0 0;
+    min-width: 0;
+    padding: 0;
+}
+
+legend {
+    font-weight: bold;
+}
+
+.settings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin: 1rem 0;
+}
+
+input {
+    accent-color: #b9412a;
+}
+
+button,
+.action {
+    background: #b9412a;
+    border: 0;
+    color: #fff;
+    cursor: pointer;
+    display: inline-block;
+    font: 700 0.78rem "Trebuchet MS", sans-serif;
+    margin: .25rem .5rem .25rem 0;
+    padding: .75rem 1rem;
+    text-decoration: none;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: .6;
+}
+
+:focus-visible {
+    outline: 2px solid #b9412a;
+    outline-offset: 3px;
+}
+
+[role=alert] {
+    color: #b9412a;
+}

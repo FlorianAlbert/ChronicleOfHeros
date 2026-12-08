@@ -13,7 +13,7 @@ public static class AccountManagementExtensions
 {
     extension(IHostApplicationBuilder builder)
     {
-        /// <summary>Registers account creation with startup-validated administration configuration.</summary>
+        /// <summary>Registers account management with startup-validated administration configuration.</summary>
         /// <param name="configure">Selects the provider.</param>
         /// <returns>The host builder.</returns>
         public IHostApplicationBuilder AddAccountManagement(Action<AccountManagementOptions> configure)
@@ -40,12 +40,12 @@ public static class AccountManagementExtensions
                 client => client.BaseAddress = new Uri("https://keycloak"))
                 .RemoveAllResilienceHandlers();
 #pragma warning restore EXTEXP0001
-            _ = builder.Services.AddScoped<IAccountProvisioner>(services => new KeycloakAccountProvisioner(
+            _ = builder.Services.AddScoped<IAccountAdministration>(services => new KeycloakAccountAdministration(
                 services.GetRequiredService<IHttpClientFactory>().CreateClient("KeycloakAccountManagement"),
                 services.GetRequiredService<KeycloakAdministrationOptions>(),
-                services.GetRequiredService<ILogger<KeycloakAccountProvisioner>>()));
-            _ = builder.Services.AddScoped<IUserRegistration>(services =>
-                new UserRegistration(services.GetRequiredService<IAccountProvisioner>()));
+                services.GetRequiredService<ILogger<KeycloakAccountAdministration>>()));
+            _ = builder.Services.AddScoped<IUserAdministration>(services =>
+                new UserAdministration(services.GetRequiredService<IAccountAdministration>()));
             return builder;
         }
     }

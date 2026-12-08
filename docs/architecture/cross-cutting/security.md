@@ -9,11 +9,11 @@ Parent: [ARCHITECTURE.md](../../../ARCHITECTURE.md) · Neighbours: [localization
 | Host | Authentication | Authorization | Browser protections |
 |---|---|---|---|
 | API | Keycloak JWT bearer (realm `chronicleofheroes`, audience `chronicleofheroes-api`) | Middleware without policies | No application endpoints; shared Development health endpoints only |
-| Web | Cookie session established through Keycloak OpenID Connect (authorization-code flow with PKCE, public client `chronicleofheroes-web`) | Operator policy requires realm role Operator on the account-creation page and each interactive submission | ASP.NET Core automatic CSRF protection (`Sec-Fetch-Site`/`Origin` checks) on HTTP form posts; login/logout additionally carry `RequireAntiforgeryTokenAttribute`; account creation uses the authenticated Blazor server circuit; HTTPS redirection; HSTS outside Development |
+| Web | Cookie session established through Keycloak OpenID Connect (authorization-code flow with PKCE, public client `chronicleofheroes-web`) | Operator policy requires realm role Operator on the user-list and account-creation pages and each interactive capability call | ASP.NET Core automatic CSRF protection (`Sec-Fetch-Site`/`Origin` checks) on HTTP form posts; login/logout additionally carry `RequireAntiforgeryTokenAttribute`; account management uses the authenticated Blazor server circuit; HTTPS redirection; HSTS outside Development |
 
 The API has no protected operations yet. Web uses the signed ID token's
 `application_roles` claim as its role claim type. Its Operator policy protects
-both rendering and interactive submission of `/users/create`; unauthorized signed-in users
+both rendering and interactive capability calls of `/users` and `/users/create`; unauthorized signed-in users
 are redirected to `/access-denied`. No Player-only operations exist yet.
 
 ## Sign-in and sign-out
@@ -49,6 +49,21 @@ before browser-history restoration. Restoring the creation page from the back/fo
 cache reloads it, creating a fresh component rather than restoring credential state.
 The Operator records and delivers the credentials outside the application. Keycloak
 stores the password credential and requires `UPDATE_PASSWORD` at first sign-in.
+
+## Account administration
+
+The Operator-only `/users` list is the account-management navigation entry point.
+Listing, role/status edits, and deletion use the same server-held administration
+client as creation. Each interactive operation checks the Operator policy.
+Web obtains the actor ID from the authenticated `sub` claim, never from editable
+form data. The capability rejects attempts to disable/delete that account or
+remove its Operator role; the corresponding UI controls are also disabled.
+The Operator's own Player role remains editable. Deletion requires confirmation.
+
+The list's first-sign-in setup label reflects Keycloak required actions rather
+than historical login evidence. No login tracking or session redesign is added.
+Role/status edits affect Keycloak settings; existing Web cookie principals are
+not refreshed or revoked by these operations.
 
 ## Transport
 
