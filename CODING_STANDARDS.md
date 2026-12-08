@@ -285,6 +285,18 @@ See [GLOSSARY.md](GLOSSARY.md) for display-language behavior and
 [ADR 0005](docs/adr/0005-localization-architecture.md) for the localization
 architecture decision.
 
+## Web UI style
+
+- Web pages and components MUST follow the [UI style guide](docs/ui-style-guide.md):
+  take colours, fonts, radii and shadows from the custom properties in
+  `src/ChronicleOfHeros.Web/wwwroot/app.css`, and reuse its shared component
+  classes before writing page-specific styles.
+- Component-scoped CSS covers layout and page-specific details only; it MUST NOT
+  hard-code a colour or font a token covers or restyle a shared component.
+  Extend `app.css` and the guide instead.
+- Pages written before the guide adopt it when they are next substantially
+  changed.
+
 ## Tests and verification
 
 - Test capability behavior through public contracts and registration: resolve

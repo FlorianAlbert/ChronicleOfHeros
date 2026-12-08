@@ -33,7 +33,7 @@ The AppHost's `api` service-discovery reference remains unused
 | Route | Kind | Behavior |
 |---|---|---|
 | `/`, `/error`, `/not-found` | Razor pages | Static server-side rendering |
-| `GET /users` | `Users` Razor page | Operator-only InteractiveServer expandable account list; checks authorization before listing and every mutation, calls `IUserAdministration`, and reloads settings after updates/deletion |
+| `GET /users` | `Users` Razor page | Operator-only InteractiveServer account card list with a side panel for the selected account; checks authorization before listing and every mutation, calls `IUserAdministration`, and reloads settings after updates/deletion |
 | `GET /users/create` | `CreateUser` Razor page | Operator-only InteractiveServer form; each interactive submission validates input and authorization, invokes `IUserAdministration.CreateAsync`, and renders localized errors or one-time credentials without redirecting secrets |
 | `/access-denied` | `AccessDenied` Razor page | Localized permission-denied page |
 | `POST /display-language` | `DisplayLanguageEndpoint` adapter | Binds `locale` and `returnUrl` from the form, so a request failing the automatic CSRF check is rejected with 400; stores the chosen culture in a cookie when supported, redirects (302) to a validated local return path ([../cross-cutting/localization.md](../cross-cutting/localization.md)) |
@@ -119,9 +119,10 @@ flowchart TD
   `one-time-credentials.js` removes the credential panel on `pagehide` and reloads
   creation pages restored from the back/forward cache.
 - `Users` loads accounts after becoming interactive, with a non-cacheable initial
-  response. Collapsed entries show username, enabled status, and Keycloak
-  first-sign-in setup pending/completed. Expanded entries edit Player, Operator,
-  and enabled status through **Save**, and offer confirmed **Delete**.
+  response. Each account card shows username, roles, an enabled status dot, and a
+  badge while Keycloak first-sign-in setup is pending. Selecting a card opens a
+  side panel that edits Player, Operator, and enabled status through **Save**, and
+  offers confirmed **Delete** in a danger zone.
   Self-disable, self-delete, and own Operator-role removal are disabled in the UI
   and rejected by the capability using the authenticated subject. Operations are
   serialized while pending; failures are localized and settings reload after

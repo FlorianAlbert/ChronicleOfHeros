@@ -24,4 +24,13 @@
   <data name="Failed" xml:space="preserve"><value>The operation failed. Some changes may have applied; check the reloaded settings before trying again.</value></data>
   <data name="NotFound" xml:space="preserve"><value>The user no longer exists.</value></data>
   <data name="SelfProtected" xml:space="preserve"><value>You cannot disable or delete your own account or remove your own Operator role.</value></data>
+  <data name="AccountCount" xml:space="preserve"><value>{0} accounts</value></data>
+  <data name="ColumnUser" xml:space="preserve"><value>User</value></data>
+  <data name="ColumnStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="Roles" xml:space="preserve"><value>Roles</value></data>
+  <data name="You" xml:space="preserve"><value>You</value></data>
+  <data name="SetupPendingBadge" xml:space="preserve"><value>Setup pending</value></data>
+  <data name="AccountAccess" xml:space="preserve"><value>Account access</value></data>
+  <data name="DangerZone" xml:space="preserve"><value>Danger zone</value></data>
+  <data name="SelectUser" xml:space="preserve"><value>Select a user to edit roles and access.</value></data>
 </root>

@@ -9,67 +9,144 @@
 @inject NavigationManager Navigation
 
 <PageTitle>@Localizer["Title"]</PageTitle>
-<div class="users-page">
-    <section class="users" aria-label="@Localizer["Title"]">
-        <h1>@Localizer["Title"]</h1>
-        <a class="action" href="/users/create">@Localizer["CreateUser"]</a>
-        @if (Message is not null)
-        {
-            <p role="@(Error ? "alert" : "status")">@Localizer[Message]</p>
-        }
-        @if (Rows is null)
-        {
-            @if (Busy)
+<div class="page">
+    <div class="users-layout">
+        <section aria-label="@Localizer["Title"]">
+            <header class="page-header">
+                <div>
+                    <h1 class="page-title">@Localizer["Title"]</h1>
+                    @if (Rows is not null)
+                    {
+                        <p class="page-subtitle">@Localizer["AccountCount", Rows.Count]</p>
+                    }
+                </div>
+                <a class="btn btn-primary" href="/users/create"><span aria-hidden="true">+</span> @Localizer["CreateUser"]</a>
+            </header>
+            @if (Message is not null)
             {
-                <p role="status">@Localizer["Loading"]</p>
+                <p class="notice @(Error ? "notice-error" : "notice-ok")" role="@(Error ? "alert" : "status")">@Localizer[Message]</p>
             }
-            else if (Ready)
+            @if (Rows is null)
             {
-                <button type="button" disabled="@Busy" @onclick="ReloadAsync">@Localizer["Retry"]</button>
+                @if (Busy)
+                {
+                    <p role="status">@Localizer["Loading"]</p>
+                }
+                else if (Ready)
+                {
+                    <button type="button" class="btn btn-secondary" disabled="@Busy" @onclick="ReloadAsync">@Localizer["Retry"]</button>
+                }
             }
-        }
-        else if (Rows.Count == 0)
-        {
-            <p>@Localizer["Empty"]</p>
-        }
-        else
-        {
-            @foreach (UserRow row in Rows)
+            else if (Rows.Count == 0)
             {
-                bool self = row.User.Id == OperatorId;
-                <details @key="row.User.Id" data-user-id="@row.User.Id">
-                    <summary>
-                        <strong>@row.User.Username</strong>
-                        <span>@Localizer[row.User.Enabled ? "Enabled" : "Disabled"]</span>
-                        <span>@Localizer[row.User.SetupPending ? "SetupPending" : "SetupCompleted"]</span>
-                    </summary>
-                    <fieldset disabled="@Busy">
-                        <legend>@Localizer["Settings", row.User.Username]</legend>
-                        <div class="settings">
-                            <label><input type="checkbox" @bind="row.Player" /> @Localizer["Player"]</label>
-                            <label><input type="checkbox" @bind="row.Operator" disabled="@self" /> @Localizer["Operator"]</label>
-                            <label><input type="checkbox" @bind="row.Enabled" disabled="@self" /> @Localizer["Enabled"]</label>
+                <p>@Localizer["Empty"]</p>
+            }
+            else
+            {
+                <div class="user-columns section-label" aria-hidden="true">
+                    <span>@Localizer["ColumnUser"]</span><span>@Localizer["ColumnStatus"]</span><span>@Localizer["Roles"]</span>
+                </div>
+                <ul class="user-list">
+                    @foreach (UserRow row in Rows)
+                    {
+                        bool self = row.User.Id == OperatorId;
+                        bool selected = row.User.Id == SelectedId;
+                        <li @key="row.User.Id" data-user-id="@row.User.Id">
+                            <button type="button" class="card card-interactive user-row @(selected ? "selected" : "") @(row.User.Enabled ? "" : "is-off")" aria-pressed="@selected" @onclick="() => Toggle(row)">
+                                <span class="user-cell">
+                                    <span class="avatar @(row.User.Enabled ? "" : "avatar-off")" aria-hidden="true">@row.User.Username[..1].ToUpperInvariant()</span>
+                                    <strong class="user-name">@row.User.Username</strong>
+                                    @if (self)
+                                    {
+                                        <span class="badge badge-ink">@Localizer["You"]</span>
+                                    }
+                                </span>
+                                <span class="user-cell">
+                                    <span class="status-dot @(row.User.Enabled ? "status-dot-on" : "status-dot-off")" title="@Localizer[row.User.Enabled ? "Enabled" : "Disabled"]">
+                                        <span class="visually-hidden">@Localizer[row.User.Enabled ? "Enabled" : "Disabled"]</span>
+                                    </span>
+                                    @if (row.User.SetupPending)
+                                    {
+                                        <span class="badge badge-warn">@Localizer["SetupPendingBadge"]</span>
+                                    }
+                                </span>
+                                <span class="user-cell">
+                                    @if (row.User.Operator)
+                                    {
+                                        <span class="badge badge-accent">@Localizer["Operator"]</span>
+                                    }
+                                    @if (row.User.Player)
+                                    {
+                                        <span class="badge badge-info">@Localizer["Player"]</span>
+                                    }
+                                </span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+        <aside class="panel user-panel">
+            @if (Selected is { } current)
+            {
+                bool self = current.User.Id == OperatorId;
+                <fieldset disabled="@Busy">
+                    <legend class="visually-hidden">@Localizer["Settings", current.User.Username]</legend>
+                    <header class="user-panel-head">
+                        <span class="avatar @(current.User.Enabled ? "" : "avatar-off")" aria-hidden="true">@current.User.Username[..1].ToUpperInvariant()</span>
+                        <div>
+                            <strong class="user-name">@current.User.Username</strong>
+                            <div>
+                                <span class="status-dot @(current.User.Enabled ? "status-dot-on" : "status-dot-off")"></span>
+                                <small>@Localizer[current.User.Enabled ? "Enabled" : "Disabled"] · @Localizer[current.User.SetupPending ? "SetupPending" : "SetupCompleted"]</small>
+                            </div>
                         </div>
-                        @if (self)
+                    </header>
+                    <section class="panel-section">
+                        <h2 class="section-label">@Localizer["Roles"]</h2>
+                        <div class="chip-group">
+                            <label class="chip"><input type="checkbox" @bind="current.Player" /> @Localizer["Player"]</label>
+                            <label class="chip"><input type="checkbox" @bind="current.Operator" disabled="@self" /> @Localizer["Operator"]</label>
+                        </div>
+                    </section>
+                    <section class="panel-section">
+                        <h2 class="section-label">@Localizer["AccountAccess"]</h2>
+                        <label class="switch">
+                            <input type="checkbox" role="switch" @bind="current.Enabled" disabled="@self" />
+                            <span class="switch-track" aria-hidden="true"></span>
+                            <span>@Localizer[current.Enabled ? "Enabled" : "Disabled"]</span>
+                        </label>
+                    </section>
+                    @if (self)
+                    {
+                        <p class="hint">@Localizer["SelfProtection"]</p>
+                    }
+                    <div class="user-save">
+                        <button type="button" class="btn btn-primary btn-block" @onclick="() => SaveAsync(current)">@Localizer["Save"]</button>
+                    </div>
+                    <section class="danger-zone">
+                        <h2 class="section-label">@Localizer["DangerZone"]</h2>
+                        @if (current.ConfirmDelete)
                         {
-                            <p>@Localizer["SelfProtection"]</p>
-                        }
-                        <button type="button" @onclick="() => SaveAsync(row)">@Localizer["Save"]</button>
-                        @if (row.ConfirmDelete)
-                        {
-                            <p>@Localizer["DeleteConfirmation", row.User.Username]</p>
-                            <button type="button" disabled="@self" @onclick="() => DeleteAsync(row)">@Localizer["ConfirmDelete"]</button>
-                            <button type="button" @onclick="() => row.ConfirmDelete = false">@Localizer["Cancel"]</button>
+                            <p>@Localizer["DeleteConfirmation", current.User.Username]</p>
+                            <div class="button-row">
+                                <button type="button" class="btn btn-danger" disabled="@self" @onclick="() => DeleteAsync(current)">@Localizer["ConfirmDelete"]</button>
+                                <button type="button" class="btn btn-secondary" @onclick="() => current.ConfirmDelete = false">@Localizer["Cancel"]</button>
+                            </div>
                         }
                         else
                         {
-                            <button type="button" disabled="@self" @onclick="() => row.ConfirmDelete = true">@Localizer["Delete"]</button>
+                            <button type="button" class="btn btn-danger-outline" disabled="@self" @onclick="() => current.ConfirmDelete = true">@Localizer["Delete"]</button>
                         }
-                    </fieldset>
-                </details>
+                    </section>
+                </fieldset>
             }
-        }
-    </section>
+            else
+            {
+                <p class="user-empty">@Localizer["SelectUser"]</p>
+            }
+        </aside>
+    </div>
 </div>
 
 @code {
@@ -80,11 +157,14 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private List<UserRow>? Rows { get; set; }
+    private string? SelectedId { get; set; }
     private string? OperatorId { get; set; }
     private string? Message { get; set; }
     private bool Error { get; set; }
     private bool Busy { get; set; }
     private bool Ready { get; set; }
+
+    private UserRow? Selected => Rows?.FirstOrDefault(row => row.User.Id == SelectedId);
 
     protected override void OnInitialized()
     {
@@ -157,6 +237,8 @@
             Busy = false;
         }
     }
+
+    private void Toggle(UserRow row) => SelectedId = SelectedId == row.User.Id ? null : row.User.Id;
 
     private async Task SaveAsync(UserRow row) => await MutateAsync(row, delete: false);
 

@@ -143,8 +143,8 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
 
                 await page.GetByRole(AriaRole.Link, new() { Name = "Done", Exact = true }).ClickAsync().ConfigureAwait(false);
                 await Assertions.Expect(page).ToHaveURLAsync(new Uri(origin, "/users").AbsoluteUri).ConfigureAwait(false);
-                await Assertions.Expect(page.Locator($"[data-user-id='{id}'] summary"))
-                    .ToContainTextAsync("First-sign-in setup pending").ConfigureAwait(false);
+                await Assertions.Expect(page.Locator($"[data-user-id='{id}']"))
+                    .ToContainTextAsync("Setup pending").ConfigureAwait(false);
                 await Assertions.Expect(page.Locator("[data-temporary-password]")).ToHaveCountAsync(0).ConfigureAwait(false);
                 _ = await page.GoBackAsync().ConfigureAwait(false);
                 await Assertions.Expect(page.Locator("[data-temporary-password]")).ToHaveCountAsync(0).ConfigureAwait(false);
@@ -220,37 +220,37 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
             $"/admin/realms/chronicleofheroes/users?username={fixture.BootstrapUsername}&exact=true", UriKind.Relative)).ConfigureAwait(false));
         string id = Assert.Single(users.RootElement.EnumerateArray()).GetProperty("id").GetString()!;
         ILocator row = page.Locator($"[data-user-id='{id}']");
-        await Assertions.Expect(row.Locator("summary")).ToContainTextAsync("First-sign-in setup completed").ConfigureAwait(false);
-        await row.Locator("summary").ClickAsync().ConfigureAwait(false);
-        await Assertions.Expect(row.GetByRole(AriaRole.Checkbox, new() { Name = "Operator", Exact = true }))
+        await Assertions.Expect(row).ToContainTextAsync("You").ConfigureAwait(false);
+        await row.GetByRole(AriaRole.Button).ClickAsync().ConfigureAwait(false);
+        ILocator panel = page.Locator(".user-panel");
+        await Assertions.Expect(panel).ToContainTextAsync("First-sign-in setup completed").ConfigureAwait(false);
+        await Assertions.Expect(panel.GetByRole(AriaRole.Checkbox, new() { Name = "Operator", Exact = true }))
             .ToBeDisabledAsync().ConfigureAwait(false);
-        await Assertions.Expect(row.GetByRole(AriaRole.Checkbox, new() { Name = "Enabled", Exact = true }))
-            .ToBeDisabledAsync().ConfigureAwait(false);
-        await Assertions.Expect(row.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }))
+        await Assertions.Expect(panel.GetByRole(AriaRole.Switch)).ToBeDisabledAsync().ConfigureAwait(false);
+        await Assertions.Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }))
             .ToBeDisabledAsync().ConfigureAwait(false);
 
-        await row.GetByRole(AriaRole.Checkbox, new() { Name = "Player", Exact = true }).UncheckAsync().ConfigureAwait(false);
-        await row.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync().ConfigureAwait(false);
-        await Assertions.Expect(page.GetByRole(AriaRole.Status)).ToContainTextAsync("settings have been saved").ConfigureAwait(false);
-        await row.GetByRole(AriaRole.Checkbox, new() { Name = "Player", Exact = true }).CheckAsync().ConfigureAwait(false);
-        await row.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync().ConfigureAwait(false);
-        await Assertions.Expect(row.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }))
-            .ToBeEnabledAsync().ConfigureAwait(false);
-
-        foreach (string name in new[] { "Operator", "Enabled" })
+        foreach (ILocator checkbox in new[] { panel.GetByRole(AriaRole.Checkbox, new() { Name = "Operator", Exact = true }), panel.GetByRole(AriaRole.Switch) })
         {
-            ILocator checkbox = row.GetByRole(AriaRole.Checkbox, new() { Name = name, Exact = true });
             await checkbox.EvaluateAsync("element => element.disabled = false").ConfigureAwait(false);
-            await checkbox.UncheckAsync().ConfigureAwait(false);
-            await row.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync().ConfigureAwait(false);
+            await checkbox.UncheckAsync(new() { Force = true }).ConfigureAwait(false);
+            await panel.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync().ConfigureAwait(false);
             await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("your own account").ConfigureAwait(false);
             await Assertions.Expect(checkbox).ToBeCheckedAsync().ConfigureAwait(false);
         }
 
-        ILocator delete = row.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true });
+        await panel.GetByRole(AriaRole.Checkbox, new() { Name = "Player", Exact = true }).UncheckAsync().ConfigureAwait(false);
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync().ConfigureAwait(false);
+        await Assertions.Expect(page.GetByRole(AriaRole.Status)).ToContainTextAsync("settings have been saved").ConfigureAwait(false);
+        await panel.GetByRole(AriaRole.Checkbox, new() { Name = "Player", Exact = true }).CheckAsync().ConfigureAwait(false);
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync().ConfigureAwait(false);
+        await Assertions.Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }))
+            .ToBeEnabledAsync().ConfigureAwait(false);
+
+        ILocator delete = panel.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true });
         await delete.EvaluateAsync("element => element.disabled = false").ConfigureAwait(false);
         await delete.ClickAsync().ConfigureAwait(false);
-        ILocator confirm = row.GetByRole(AriaRole.Button, new() { Name = "Confirm deletion", Exact = true });
+        ILocator confirm = panel.GetByRole(AriaRole.Button, new() { Name = "Confirm deletion", Exact = true });
         await confirm.EvaluateAsync("element => element.disabled = false").ConfigureAwait(false);
         await confirm.ClickAsync().ConfigureAwait(false);
         await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("your own account").ConfigureAwait(false);
@@ -266,25 +266,28 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
     {
         await page.GetByRole(AriaRole.Link, new() { Name = "Users", Exact = true }).ClickAsync().ConfigureAwait(false);
         ILocator row = page.Locator($"[data-user-id='{id}']");
-        await Assertions.Expect(row.Locator("summary")).ToContainTextAsync("First-sign-in setup completed").ConfigureAwait(false);
+        await Assertions.Expect(row).ToContainTextAsync("Enabled").ConfigureAwait(false);
+        await Assertions.Expect(row).Not.ToContainTextAsync("Setup pending").ConfigureAwait(false);
         foreach (int width in ViewportWidths)
         {
             await page.SetViewportSizeAsync(width, 900).ConfigureAwait(false);
-            Assert.True(await page.Locator(".users").EvaluateAsync<bool>(
+            Assert.True(await page.Locator(".users-layout").EvaluateAsync<bool>(
                 "element => { const rect = element.getBoundingClientRect(); return rect.left >= 0 && rect.right <= window.innerWidth; }")
                 .ConfigureAwait(false), $"The user list overflows at {width}px.");
         }
-        await row.Locator("summary").ClickAsync().ConfigureAwait(false);
+        await row.GetByRole(AriaRole.Button).ClickAsync().ConfigureAwait(false);
+        ILocator panel = page.Locator(".user-panel");
+        await Assertions.Expect(panel).ToContainTextAsync("First-sign-in setup completed").ConfigureAwait(false);
         foreach ((bool player, bool @operator) in new[] { (false, false), (true, false), (false, true), (true, true) })
         {
-            await Assertions.Expect(row.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }))
+            await Assertions.Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }))
                 .ToBeEnabledAsync().ConfigureAwait(false);
-            await row.GetByRole(AriaRole.Checkbox, new() { Name = "Player", Exact = true }).SetCheckedAsync(player).ConfigureAwait(false);
-            await row.GetByRole(AriaRole.Checkbox, new() { Name = "Operator", Exact = true }).SetCheckedAsync(@operator).ConfigureAwait(false);
-            await row.GetByRole(AriaRole.Checkbox, new() { Name = "Enabled", Exact = true }).SetCheckedAsync(player).ConfigureAwait(false);
-            await row.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync().ConfigureAwait(false);
-            await Assertions.Expect(row.Locator("summary")).ToContainTextAsync(player ? "Enabled" : "Disabled").ConfigureAwait(false);
-            await Assertions.Expect(row.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }))
+            await panel.GetByRole(AriaRole.Checkbox, new() { Name = "Player", Exact = true }).SetCheckedAsync(player).ConfigureAwait(false);
+            await panel.GetByRole(AriaRole.Checkbox, new() { Name = "Operator", Exact = true }).SetCheckedAsync(@operator).ConfigureAwait(false);
+            await panel.GetByRole(AriaRole.Switch).SetCheckedAsync(player, new() { Force = true }).ConfigureAwait(false);
+            await panel.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync().ConfigureAwait(false);
+            await Assertions.Expect(row).ToContainTextAsync(player ? "Enabled" : "Disabled").ConfigureAwait(false);
+            await Assertions.Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }))
                 .ToBeEnabledAsync().ConfigureAwait(false);
             using JsonDocument roles = JsonDocument.Parse(await admin.GetStringAsync(new Uri(
                 $"/admin/realms/chronicleofheroes/users/{id}/role-mappings/realm", UriKind.Relative)).ConfigureAwait(false));
@@ -297,12 +300,12 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
             Assert.Equal("New", account.RootElement.GetProperty("firstName").GetString());
         }
 
-        await row.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }).ClickAsync().ConfigureAwait(false);
-        await row.GetByRole(AriaRole.Button, new() { Name = "Cancel", Exact = true }).ClickAsync().ConfigureAwait(false);
-        await Assertions.Expect(row.GetByRole(AriaRole.Button, new() { Name = "Confirm deletion", Exact = true }))
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }).ClickAsync().ConfigureAwait(false);
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Cancel", Exact = true }).ClickAsync().ConfigureAwait(false);
+        await Assertions.Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Confirm deletion", Exact = true }))
             .ToHaveCountAsync(0).ConfigureAwait(false);
-        await row.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }).ClickAsync().ConfigureAwait(false);
-        await row.GetByRole(AriaRole.Button, new() { Name = "Confirm deletion", Exact = true }).ClickAsync().ConfigureAwait(false);
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }).ClickAsync().ConfigureAwait(false);
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Confirm deletion", Exact = true }).ClickAsync().ConfigureAwait(false);
         await Assertions.Expect(row).ToHaveCountAsync(0).ConfigureAwait(false);
         using HttpResponseMessage deleted = await admin.GetAsync(new Uri(
             $"/admin/realms/chronicleofheroes/users/{id}", UriKind.Relative)).ConfigureAwait(false);

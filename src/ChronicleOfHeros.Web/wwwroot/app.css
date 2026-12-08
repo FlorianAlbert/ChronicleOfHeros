@@ -6,16 +6,6 @@ a, .btn-link {
     color: #006bb7;
 }
 
-.btn-primary {
-    color: #fff;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
 .content {
     padding-top: 1.1rem;
 }
@@ -57,4 +47,396 @@ h1:focus {
 
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
+}
+/* ==========================================================================
+   House style. See docs/ui-style-guide.md before changing anything below.
+   Pages take colours, fonts, radii and shadows from these tokens and reuse
+   these components; component-scoped CSS covers layout only.
+   ========================================================================== */
+
+:root {
+    --page: #f5f6f2;
+    --paper: #ffffff;
+    --ink: #1d2630;
+    --ink-hover: #34414e;
+    --muted: #586169;
+    --line: #cbd1c9;
+    --line-soft: #e3e7e0;
+    --accent: #b9412a;
+    --accent-strong: #8e3320;
+    --accent-soft: #fbeae6;
+    --accent-faint: #fdf7f5;
+    --accent-tint: #f6e7e2;
+    --accent-line: #efc2b8;
+    --ok: #3c7d4f;
+    --ok-soft: #edf3ee;
+    --off: #9aa3ab;
+    --off-soft: #eceef0;
+    --warn: #7a5200;
+    --warn-soft: #fbf0d9;
+    --warn-line: #ecd3a0;
+    --info: #2c4f6e;
+    --info-soft: #e7ecf1;
+    --info-line: #c6d2dd;
+    --parchment: #efe9dd;
+    --parchment-line: #d8ccb4;
+
+    --font-display: Georgia, "Times New Roman", serif;
+    --font-body: "Trebuchet MS", sans-serif;
+    --font-label: "Courier New", monospace;
+
+    --radius: 10px;
+    --radius-small: 6px;
+    --radius-pill: 999px;
+
+    --shadow: 0 1px 2px rgb(29 38 48 / .06), 0 2px 8px rgb(29 38 48 / .04);
+    --shadow-hover: 0 6px 18px rgb(29 38 48 / .1);
+    --shadow-raised: 0 8px 24px rgb(29 38 48 / .12);
+}
+
+/* ---------- page frame ---------- */
+.page {
+    background: var(--page);
+    box-sizing: border-box;
+    color: var(--ink);
+    font: 1rem/1.5 var(--font-body);
+    min-height: 100vh;
+    padding: clamp(2rem, 5vw, 4rem) 1.25rem;
+}
+
+.page :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.page-header {
+    align-items: end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+}
+
+.page-title {
+    font: 500 clamp(2rem, 5vw, 2.75rem)/1.1 var(--font-display);
+    margin: 0;
+}
+
+.page-subtitle {
+    color: var(--muted);
+    font: .8rem var(--font-label);
+    margin: .25rem 0 0;
+}
+
+.section-label {
+    color: var(--muted);
+    font: 700 .72rem var(--font-label);
+    letter-spacing: .06em;
+    margin: 0 0 .6rem;
+    text-transform: uppercase;
+}
+
+.hint {
+    color: var(--muted);
+    font-size: .85rem;
+    margin: .75rem 0 0;
+}
+
+.visually-hidden {
+    clip: rect(0 0 0 0);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+}
+
+/* ---------- buttons ---------- */
+.btn {
+    border: 2px solid transparent;
+    border-radius: var(--radius-small);
+    cursor: pointer;
+    display: inline-block;
+    font: 700 .85rem var(--font-body);
+    padding: .6rem 1.1rem;
+    text-align: center;
+    text-decoration: none;
+}
+
+.btn:disabled {
+    cursor: not-allowed;
+    opacity: .45;
+}
+
+.btn-primary {
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: var(--ink-hover);
+}
+
+.btn-secondary {
+    background: transparent;
+    border-color: var(--line);
+    color: var(--ink);
+}
+
+.btn-secondary:hover:not(:disabled) {
+    border-color: var(--ink);
+}
+
+.btn-danger {
+    background: var(--accent);
+    color: var(--paper);
+}
+
+.btn-danger-outline {
+    background: transparent;
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+    background: var(--accent-soft);
+}
+
+.btn-block {
+    width: 100%;
+}
+
+.button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+/* ---------- surfaces ---------- */
+.card,
+.panel {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    box-sizing: border-box;
+}
+
+.card {
+    padding: .9rem 1.1rem;
+}
+
+.panel {
+    padding: 1.25rem;
+}
+
+.card-interactive {
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+    transition: box-shadow .15s, border-color .15s;
+    width: 100%;
+}
+
+.card-interactive:hover {
+    box-shadow: var(--shadow-hover);
+}
+
+.card-interactive.selected {
+    border-color: var(--ink);
+    box-shadow: inset 4px 0 0 var(--accent), var(--shadow-raised);
+}
+
+.panel-section {
+    border-top: 1px solid var(--line-soft);
+    padding: .9rem 0;
+}
+
+.danger-zone {
+    background: var(--accent-faint);
+    border: 1px solid var(--accent-line);
+    border-radius: var(--radius-small);
+    padding: .9rem 1rem;
+}
+
+.danger-zone > .section-label {
+    color: var(--accent);
+}
+
+.notice {
+    border-radius: var(--radius-small);
+    margin: 0 0 1rem;
+    padding: .6rem .9rem;
+}
+
+.notice-ok {
+    background: var(--ok-soft);
+    color: var(--ok);
+}
+
+.notice-error {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+/* ---------- status and identity ---------- */
+.status-dot {
+    border-radius: 50%;
+    display: inline-block;
+    flex: none;
+    height: .7rem;
+    vertical-align: middle;
+    width: .7rem;
+}
+
+.status-dot-on {
+    background: var(--ok);
+    box-shadow: 0 0 0 3px var(--ok-soft);
+}
+
+.status-dot-off {
+    background: var(--off);
+    box-shadow: 0 0 0 3px var(--off-soft);
+}
+
+.avatar {
+    align-items: center;
+    background: var(--parchment);
+    border: 1px solid var(--parchment-line);
+    border-radius: 50%;
+    color: var(--ink);
+    display: inline-flex;
+    flex: none;
+    font: 700 1rem var(--font-display);
+    height: 2.25rem;
+    justify-content: center;
+    width: 2.25rem;
+}
+
+.avatar-off {
+    background: var(--off-soft);
+    border-color: var(--line);
+    color: var(--off);
+}
+
+.badge {
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    display: inline-block;
+    font: 700 .68rem var(--font-label);
+    letter-spacing: .06em;
+    padding: .15rem .55rem;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.badge-accent {
+    background: var(--accent-tint);
+    border-color: var(--accent-line);
+    color: var(--accent-strong);
+}
+
+.badge-info {
+    background: var(--info-soft);
+    border-color: var(--info-line);
+    color: var(--info);
+}
+
+.badge-warn {
+    background: var(--warn-soft);
+    border-color: var(--warn-line);
+    color: var(--warn);
+}
+
+.badge-ink {
+    background: var(--ink);
+    color: var(--paper);
+}
+
+/* ---------- controls ---------- */
+.chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.chip {
+    align-items: center;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    display: inline-flex;
+    gap: .4rem;
+    padding: .35rem .8rem;
+}
+
+.chip:has(input:checked) {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+}
+
+.chip:has(input:disabled) {
+    cursor: not-allowed;
+    opacity: .6;
+}
+
+.chip input {
+    accent-color: var(--ok);
+}
+
+.switch {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    gap: .6rem;
+    margin: .35rem 0;
+    position: relative;
+}
+
+.switch input {
+    opacity: 0;
+    position: absolute;
+}
+
+.switch-track {
+    background: var(--off);
+    border-radius: var(--radius-pill);
+    flex: none;
+    height: 1.3rem;
+    position: relative;
+    transition: background .15s;
+    width: 2.3rem;
+}
+
+.switch-track::after {
+    background: var(--paper);
+    border-radius: 50%;
+    content: "";
+    height: 1rem;
+    left: .15rem;
+    position: absolute;
+    top: .15rem;
+    transition: transform .15s;
+    width: 1rem;
+}
+
+.switch input:checked + .switch-track {
+    background: var(--ok);
+}
+
+.switch input:checked + .switch-track::after {
+    transform: translateX(1rem);
+}
+
+.switch input:focus-visible + .switch-track {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.switch:has(input:disabled) {
+    cursor: not-allowed;
+    opacity: .55;
 }

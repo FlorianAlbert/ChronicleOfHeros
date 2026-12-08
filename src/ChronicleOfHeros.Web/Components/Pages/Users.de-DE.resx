@@ -24,4 +24,13 @@
   <data name="Failed" xml:space="preserve"><value>Der Vorgang ist fehlgeschlagen. Einige Änderungen wurden möglicherweise übernommen. Prüfe die neu geladenen Einstellungen, bevor du es erneut versuchst.</value></data>
   <data name="NotFound" xml:space="preserve"><value>Der Benutzer existiert nicht mehr.</value></data>
   <data name="SelfProtected" xml:space="preserve"><value>Du kannst dein eigenes Konto nicht deaktivieren oder löschen und deine eigene Operator-Rolle nicht entfernen.</value></data>
+  <data name="AccountCount" xml:space="preserve"><value>{0} Konten</value></data>
+  <data name="ColumnUser" xml:space="preserve"><value>Benutzer</value></data>
+  <data name="ColumnStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="Roles" xml:space="preserve"><value>Rollen</value></data>
+  <data name="You" xml:space="preserve"><value>Du</value></data>
+  <data name="SetupPendingBadge" xml:space="preserve"><value>Einrichtung ausstehend</value></data>
+  <data name="AccountAccess" xml:space="preserve"><value>Kontozugang</value></data>
+  <data name="DangerZone" xml:space="preserve"><value>Gefahrenzone</value></data>
+  <data name="SelectUser" xml:space="preserve"><value>Wähle einen Benutzer aus, um Rollen und Zugang zu bearbeiten.</value></data>
 </root>
