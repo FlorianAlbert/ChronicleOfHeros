@@ -241,14 +241,15 @@ See [ADR 0002](docs/adr/0002-postgresql-as-the-datastore.md) and
   `https://` only, never `https+http://`. Transport security for non-HTTP
   protocols, such as PostgreSQL TLS, belongs to the deferred deployment-topology
   decision.
-- The Web host is the sole browser-facing origin. Web components call the API
+- The Web host is the sole browser-facing origin. Any Web-to-API calls MUST be
   server-to-server; Web MUST NOT expose a browser route that forwards to the API.
-- The API currently has no application authentication, authorization, or
-  application endpoints. Browser mutations require antiforgery validation.
-  Keep the approved browser-session direction in
-  [ADR 0004](docs/adr/0004-same-origin-web-api-gateway.md); the current cookie-session
-  deviation remains tracked by #96. Keycloak owns accounts and authentication
-  under [ADR 0006](docs/adr/0006-identity-backed-jwt-authentication.md).
+- The API validates Keycloak bearer tokens but currently has no application
+  authorization policies or application endpoints. Browser mutations require
+  antiforgery validation. Keycloak owns accounts and authentication under
+  [ADR 0006](docs/adr/0006-identity-backed-jwt-authentication.md). Web establishes
+  browser sessions through OIDC using the ASP.NET Core protected authentication
+  cookie, including saved OIDC tokens, as described in
+  [ADR 0004](docs/adr/0004-same-origin-web-api-gateway.md).
   Operator-mediated creation uses the account-management capability from Web;
   administrative client credentials stay server-side, separate from browser OIDC.
 

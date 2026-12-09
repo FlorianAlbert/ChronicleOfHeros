@@ -73,5 +73,4 @@ not refreshed or revoked by these operations.
 
 ## Known deviations
 
-- The Web cookie session keeps OIDC tokens in the encrypted cookie instead of the opaque Redis-backed session with server-held API tokens described by [ADR 0004](../../adr/0004-same-origin-web-api-gateway.md). Tracking: #96.
 - The current first-run/development realm import creates a Keycloak user with Player and Operator realm roles from Aspire parameters and requires `UPDATE_PASSWORD`. Only Keycloak receives the secret bootstrap password. This user is not Keycloak's `master`-realm administrator. The import skips an existing realm; it is not a tracked, verified production setup.

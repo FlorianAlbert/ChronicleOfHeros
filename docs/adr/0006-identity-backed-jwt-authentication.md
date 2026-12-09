@@ -26,8 +26,7 @@ client remains public with authorization-code flow and PKCE; application
 Operators are not granted Keycloak administrator permissions.
 
 The API validates Keycloak bearer tokens. Web establishes its cookie session
-through OpenID Connect. The browser-session architecture in ADR 0004 remains
-separate; the existing token-containing cookie deviation is tracked by #96.
+through OpenID Connect as described in ADR 0004.
 
 This replaces the previous ASP.NET Core Identity/custom JWT decision. Broader
 account lifecycle, rate limiting, production deployment, and session redesign

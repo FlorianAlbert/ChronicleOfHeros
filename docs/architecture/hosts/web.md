@@ -129,7 +129,3 @@ flowchart TD
   mutations. Failed listing offers **Retry**, not an empty success-shaped list.
 - `Home` is a static landing page with a hard-coded example character record; its navigation links are in-page anchors. It contributes no navigation actions.
 - Every page and layout component injects `IStringLocalizer<Self>` and owns a neutral (English) `.resx` and a `.de-DE.resx` beside it; the selector also uses `SharedResources` for language names.
-
-## Known deviations
-
-- The Web host has no server-side session store and makes no server-to-server API calls. Deviates from [ADR 0004](../../adr/0004-same-origin-web-api-gateway.md): sign-in keeps a Keycloak OpenID Connect cookie session whose encrypted cookie holds the OIDC tokens, instead of an opaque Redis-backed session with server-held API tokens. Tracking: #96.
