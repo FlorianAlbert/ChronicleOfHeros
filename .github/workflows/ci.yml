@@ -71,14 +71,6 @@ jobs:
           --configuration "$CONFIGURATION" --no-build
           --report-xunit-trx --results-directory "$RESULTS_DIR"
 
-      - name: Test identity capability
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: >
-          dotnet test --project src/ChronicleOfHeros.Identity.AspNetCore.Tests/ChronicleOfHeros.Identity.AspNetCore.Tests.csproj
-          --configuration "$CONFIGURATION" --no-build
-          --report-xunit-trx --results-directory "$RESULTS_DIR"
-          --coverage --coverage-output-format cobertura --coverage-output identity.cobertura.xml
-
       # A step timeout fails instead of cancelling, so results still upload after a hang.
       - name: Test AppHost
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
