@@ -2,27 +2,23 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.AspNetCore.Mvc;
 
 namespace ChronicleOfHeros.Web.Endpoints;
 
-internal static class AuthenticationEndpoint
+internal sealed class LogoutEndpoint
 {
+    // Without bound form values, the metadata is what enforces the CSRF check.
     internal static void Map(IEndpointRouteBuilder endpoints)
     {
-        RouteGroupBuilder group = endpoints.MapGroup("/authentication")
+        _ = endpoints.MapPost(
+                "/authentication/logout",
+                (LogoutEndpoint endpoint) => endpoint.Handle())
             .WithMetadata(new RequireAntiforgeryTokenAttribute());
-
-        _ = group.MapPost("/login", ([FromForm] string? returnUrl) => Login(returnUrl));
-        _ = group.MapPost("/logout", Logout);
     }
 
-    private static IResult Login(string? returnUrl) =>
-        Results.Challenge(
-            new AuthenticationProperties { RedirectUri = LocalReturnPath.GetSafe(returnUrl) },
-            [OpenIdConnectDefaults.AuthenticationScheme]);
-
-    private static IResult Logout() =>
+#pragma warning disable CA1822 // Instance handler keeps the adapter resolved through dependency injection.
+    private IResult Handle() =>
+#pragma warning restore CA1822
         Results.SignOut(
             new AuthenticationProperties { RedirectUri = "/" },
             [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]);

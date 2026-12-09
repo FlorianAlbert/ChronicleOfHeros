@@ -32,7 +32,7 @@ flowchart LR
 
 | Project | Role | Production packages beyond the SDK |
 |---|---|---|
-| `ChronicleOfHeros.AppHost` | Aspire orchestrator; adds hosts by path, not by reference | `Aspire.Hosting.Dotnet`, `Aspire.Hosting.Keycloak`, `Aspire.Hosting.PostgreSQL`, `CommunityToolkit.Aspire.Hosting.Keycloak.Extensions` |
+| `ChronicleOfHeros.AppHost` | Aspire orchestrator; adds hosts by path, not by reference | `Aspire.Hosting.AppHost`, `Aspire.Hosting.Dotnet`, `Aspire.Hosting.Keycloak`, `Aspire.Hosting.PostgreSQL`, `CommunityToolkit.Aspire.Hosting.Keycloak.Extensions` |
 | `ChronicleOfHeros.Api` | Executable ASP.NET Core host; currently only shared health endpoints | `Aspire.Keycloak.Authentication` |
 | `ChronicleOfHeros.Web` | Executable host: Blazor Web App | `Aspire.Keycloak.Authentication` |
 | `ChronicleOfHeros.AccountManagement.Contracts` | Transport-neutral account-creation and administration contracts | None |

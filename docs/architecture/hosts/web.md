@@ -2,7 +2,7 @@
 
 Scope: the `ChronicleOfHeros.Web` host: composition, request pipeline, render modes, endpoints and endpoint adapters, and Razor components.
 Load when: changing the Web pipeline, a page or layout component, render modes, a Web endpoint, or how the browser reaches the API.
-Parent: [ARCHITECTURE.md](../../../ARCHITECTURE.md) · Neighbours: [api.md](api.md), [migrations.md](migrations.md), [../cross-cutting/localization.md](../cross-cutting/localization.md)
+Parent: [ARCHITECTURE.md](../../../ARCHITECTURE.md) · Neighbours: [api.md](api.md), [../cross-cutting/localization.md](../cross-cutting/localization.md)
 
 ## Composition and pipeline
 
@@ -14,7 +14,7 @@ Parent: [ARCHITECTURE.md](../../../ARCHITECTURE.md) · Neighbours: [api.md](api.
 | Account management | `AddAccountManagement(options => options.EnableKeycloakAdministration())`; startup-validated server-side administration secret ([../capabilities/account-management/components.md](../capabilities/account-management/components.md)) |
 | Razor components | `AddRazorComponents().AddInteractiveServerComponents()` |
 | Localization | `AddLocalization()`, `MissingTranslationDiagnosticStringLocalizerFactory` as `IStringLocalizerFactory`, `RequestLocalizationOptions.ConfigureDisplayLanguages(["en-US", "de-DE"])` ([../cross-cutting/localization.md](../cross-cutting/localization.md)) |
-| Endpoint adapters | `AddDisplayLanguageEndpoint(["en-US", "de-DE"])` |
+| Endpoint adapters | `AddDisplayLanguageEndpoint(["en-US", "de-DE"])`, `AddAuthenticationEndpoints()` |
 | Authentication | Cookie default scheme, OpenID Connect challenge scheme; cookie access-denied path `/access-denied`; `AddKeycloakOpenIdConnect("keycloak", "chronicleofheroes")` with HTTPS authority, public client `chronicleofheroes-web`, authorization-code flow, the handler's default `openid` and `profile` scopes, `SaveTokens = true`, unmapped inbound claims, `preferred_username` as name claim, and `application_roles` as role claim; Operator policy requires role Operator; `AddCascadingAuthenticationState()` ([../cross-cutting/security.md](../cross-cutting/security.md)) |
 | Error handling | Outside Development only: `UseExceptionHandler("/error")` and `UseHsts()`. Always: `UseStatusCodePagesWithReExecute("/not-found")` |
 | Middleware | `UseHttpsRedirection()`, `UseRequestLocalization()`, `UseAuthentication()`, `UseAuthorization()`. ASP.NET Core's automatic CSRF protection is enabled implicitly; there is no explicit antiforgery middleware |
@@ -37,8 +37,8 @@ The AppHost's `api` service-discovery reference remains unused
 | `GET /users/create` | `CreateUser` Razor page | Operator-only InteractiveServer form; each interactive submission validates input and authorization, invokes `IUserAdministration.CreateAsync`, and renders localized errors or one-time credentials without redirecting secrets |
 | `/access-denied` | `AccessDenied` Razor page | Localized permission-denied page |
 | `POST /display-language` | `DisplayLanguageEndpoint` adapter | Binds `locale` and `returnUrl` from the form, so a request failing the automatic CSRF check is rejected with 400; stores the chosen culture in a cookie when supported, redirects (302) to a validated local return path ([../cross-cutting/localization.md](../cross-cutting/localization.md)) |
-| `POST /authentication/login` | `AuthenticationEndpoint` adapter | Requires the CSRF check; binds `returnUrl` from the form and starts the OpenID Connect challenge, returning to the validated local return path after sign-in |
-| `POST /authentication/logout` | `AuthenticationEndpoint` adapter | Requires the CSRF check; signs out of the cookie and OpenID Connect schemes, which ends the Keycloak session, then returns to `/` |
+| `POST /authentication/login` | `LoginEndpoint` adapter | Requires the CSRF check; binds `returnUrl` from the form and starts the OpenID Connect challenge, returning to the validated local return path after sign-in |
+| `POST /authentication/logout` | `LogoutEndpoint` adapter | Requires the CSRF check; signs out of the cookie and OpenID Connect schemes, which ends the Keycloak session, then returns to `/` |
 | `/signin-oidc`, `/signout-callback-oidc` | OpenID Connect handler | Callback paths registered as the realm's redirect and post-logout redirect URIs |
 | `/health`, `/alive` | `MapDefaultEndpoints` | Development only |
 
@@ -60,22 +60,27 @@ classDiagram
     class DisplayLanguageRequestCultureProvider
     class AuthenticationEndpointExtensions {
         <<registration>>
+        +AddAuthenticationEndpoints(WebApplicationBuilder)
         +MapAuthenticationEndpoints(WebApplication)
     }
-    class AuthenticationEndpoint {
+    class LoginEndpoint {
+        <<endpoint>>
+    }
+    class LogoutEndpoint {
         <<endpoint>>
     }
     class LocalReturnPath
     DisplayLanguageEndpointExtensions ..> DisplayLanguageEndpoint : register, map
     DisplayLanguageEndpoint ..> DisplayLanguageRequestCultureProvider : PreferenceCookieName
-    AuthenticationEndpointExtensions ..> AuthenticationEndpoint : map
+    AuthenticationEndpointExtensions ..> LoginEndpoint : register, map
+    AuthenticationEndpointExtensions ..> LogoutEndpoint : register, map
     DisplayLanguageEndpoint ..> LocalReturnPath : GetSafe
-    AuthenticationEndpoint ..> LocalReturnPath : GetSafe
+    LoginEndpoint ..> LocalReturnPath : GetSafe
 ```
 
-- All types are internal, in `ChronicleOfHeros.Web.Endpoints`, each in its own file. `AddDisplayLanguageEndpoint` registers the display-language adapter as scoped, built by an explicit factory from the supported cultures.
-- The display-language adapter's static `Map(IEndpointRouteBuilder)` maps `POST /display-language` to a lambda that receives the adapter from DI and the `[FromForm]` values, and calls its private `Handle`.
-- `AuthenticationEndpoint` is static and has no DI registration. Its `Map` creates the `/authentication` route group with `RequireAntiforgeryTokenAttribute` metadata, so both posts require the CSRF check even without bound form values.
+- All types are internal, in `ChronicleOfHeros.Web.Endpoints`, each in its own file. Each endpoint adapter maps exactly one endpoint and is registered as scoped through an explicit factory: `AddDisplayLanguageEndpoint` builds the display-language adapter from the supported cultures; `AddAuthenticationEndpoints` registers `LoginEndpoint` and `LogoutEndpoint`.
+- Each adapter's static `Map(IEndpointRouteBuilder)` maps its route to a lambda that receives the adapter from DI, plus any `[FromForm]` values, and calls its private `Handle`.
+- `LoginEndpoint` and `LogoutEndpoint` add `RequireAntiforgeryTokenAttribute` metadata, so both posts require the CSRF check even without bound form values.
 - `LocalReturnPath.GetSafe` owns the return-path validation: it returns the value only when it is a decoded local path without backslashes or protocol-relative prefixes, and `/` otherwise.
 
 ## Render modes

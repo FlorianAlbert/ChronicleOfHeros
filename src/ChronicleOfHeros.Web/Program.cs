@@ -24,6 +24,7 @@ builder.Services.Configure<RequestLocalizationOptions>(
     options => options.ConfigureDisplayLanguages(supportedCultures));
 
 builder.AddDisplayLanguageEndpoint(supportedCultures);
+builder.AddAuthenticationEndpoints();
 
 builder.Services.AddAuthentication(options =>
     {

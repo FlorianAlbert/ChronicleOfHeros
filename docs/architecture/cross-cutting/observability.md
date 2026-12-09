@@ -16,7 +16,7 @@ Parent: [ARCHITECTURE.md](../../../ARCHITECTURE.md) · Neighbours: [localization
 | Host | `AddServiceDefaults` | `MapDefaultEndpoints` | Notes |
 |---|---|---|---|
 | API | yes | yes | The AppHost polls `/health` ([../system/deployment.md](../system/deployment.md)). |
-| Web | yes | yes | Creates no `HttpClient` and calls no other resource ([../hosts/web.md](../hosts/web.md)). |
+| Web | yes | yes | Creates one named `HttpClient`, `KeycloakAccountManagement`, through the account-management capability; it keeps service discovery but removes the inherited resilience handlers ([../capabilities/account-management/components.md](../capabilities/account-management/components.md)). Calls no API operation ([../hosts/web.md](../hosts/web.md)). |
 
-- Aspire supplies `OTEL_EXPORTER_OTLP_ENDPOINT` to the projects it starts, so the telemetry of the API and Web hosts reaches the Aspire dashboard when the AppHost runs. No resource references a project resource except `web`, which references `api`; Web therefore receives `https` service-discovery entries for `api` but creates no `HttpClient` that uses them ([../system/deployment.md](../system/deployment.md)).
+- Aspire supplies `OTEL_EXPORTER_OTLP_ENDPOINT` to the projects it starts, so the telemetry of the API and Web hosts reaches the Aspire dashboard when the AppHost runs. No resource references a project resource except `web`, which references `api`; Web therefore receives `https` service-discovery entries for `api` but creates no `HttpClient` that uses them. Its only `HttpClient` resolves `https://keycloak` ([../system/deployment.md](../system/deployment.md)).
 - No application code creates its own `ActivitySource` or `Meter`, and no health check exists beyond `self` and those integrations add.
