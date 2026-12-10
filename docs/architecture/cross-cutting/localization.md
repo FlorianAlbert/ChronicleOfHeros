@@ -4,7 +4,7 @@ Scope: how the Web host selects the display language and resolves localized text
 Load when: changing supported display languages, culture selection, the display-language selector or cookie, or resource files and fallback.
 Parent: [ARCHITECTURE.md](../../../ARCHITECTURE.md) · Neighbours: [security.md](security.md), [observability.md](observability.md), [../hosts/web.md](../hosts/web.md)
 
-Only the Web host localizes. The API exposes no application responses. Account
+Web owns application localization. The API exposes no application responses. Account
 creation maps transport-neutral status values to localized page-owned messages;
 it never displays raw Keycloak errors. Terms such as display language follow
 [GLOSSARY.md](../../../GLOSSARY.md).
@@ -24,6 +24,15 @@ flowchart TD
 - `RequestLocalizationOptions.ConfigureDisplayLanguages` replaces the default providers with `DisplayLanguageRequestCultureProvider` only, so query strings and the ASP.NET Core culture cookie are ignored. `ApplyCurrentCultureToResponseHeaders` adds `Content-Language`.
 - A language match picks the first supported culture with the same two-letter language, e.g. `de-AT` → `de-DE`, `en-GB` → `en-US`.
 - `App.razor` writes the two-letter UI language into `<html lang>`.
+
+## Keycloak sign-in
+
+Web sends the resolved two-letter UI language (`en` or `de`) as the OpenID
+Connect `ui_locales` hint on sign-in. The realm supports both languages, with
+English as its fallback. Keycloak renders its own translations and retains its
+locale precedence: an explicit choice in Keycloak or a saved Keycloak profile
+language can override the hint. Direct visits to Keycloak do not receive Web's
+hint.
 
 ## Display-language selector
 

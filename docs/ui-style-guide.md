@@ -97,3 +97,7 @@ next substantially changed.
 The Keycloak login theme in
 `src/ChronicleOfHeros.AppHost/Keycloak/themes/chronicleofheros/login/resources/css/chronicle.css`
 can't load `app.css`. Mirror token changes there by hand.
+Its language selector uses the same paper, ink, border and focus colours.
+Keycloak's built-in click and keyboard handler controls the menu; hovering
+highlights controls without opening it. Keep the selector inside the card above
+the heading at desktop and mobile widths.

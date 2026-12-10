@@ -1911,7 +1911,9 @@
       }
     ]
   },
-  "internationalizationEnabled": false,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["en", "de"],
+  "defaultLocale": "en",
   "authenticationFlows": [
     {
       "id": "c6392c9f-a4be-4deb-86ae-6c775271ef44",

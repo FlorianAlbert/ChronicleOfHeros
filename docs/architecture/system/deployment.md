@@ -62,6 +62,11 @@ realm entirely, including changed URLs, users and passwords. Update an existing
 realm through Keycloak administration instead of expecting redeployment to apply
 the import. Retain PostgreSQL storage separately when data must survive redeployment.
 
+The import enables realm internationalization with English (`en`) and German
+(`de`), defaulting to English. For an existing `chronicleofheroes` realm, apply
+the same settings under **Realm settings > Localization**. No realm or database
+recreation is needed.
+
 For an existing `chronicleofheroes` realm, select **chronicleofheros** under
 **Realm settings > Themes > Login theme** after starting Keycloak with the theme
 mount. Do not delete the realm or its database to apply a theme change. The

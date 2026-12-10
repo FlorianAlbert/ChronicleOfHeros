@@ -19,6 +19,7 @@ are redirected to `/access-denied`. No Player-only operations exist yet.
 ## Sign-in and sign-out
 
 - **Sign in:** `POST /authentication/login` challenges the OpenID Connect scheme. Keycloak authenticates by username and password, runs required actions (the bootstrap Operator and newly enrolled users must replace their initial password and supply missing first/last names before sign-in completes) and redirects to `/signin-oidc`. Web then issues its authentication cookie and redirects to the validated local `returnUrl`.
+- **Sign-in language:** Web sends its resolved display language as an OIDC hint, not an account setting. Keycloak owns locale selection and translations for its authentication pages ([localization](localization.md#keycloak-sign-in)).
 - **Email:** Keycloak's built-in email profile attribute is optional and visible and editable only to realm administrators, not in first-sign-in forms or the account console. Email verification and email-based password recovery are off. The Web client has no `email` scope assigned.
 - **Sign out:** `POST /authentication/logout` signs out of the cookie and the OpenID Connect scheme. Keycloak's end-session endpoint receives the saved `id_token` as hint, ends the Keycloak session, and returns through `/signout-callback-oidc` to `/`.
 - **Display name:** inbound claims are not mapped. `preferred_username` is the name claim; the header shows the `name` claim when present.

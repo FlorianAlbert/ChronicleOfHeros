@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using ChronicleOfHeros.AccountManagement.Keycloak.DependencyInjection;
 using ChronicleOfHeros.Web.Components;
 using ChronicleOfHeros.Web.Endpoints;
@@ -46,6 +48,11 @@ builder.Services.AddAuthentication(options =>
             options.MapInboundClaims = false;
             options.TokenValidationParameters.NameClaimType = "preferred_username";
             options.TokenValidationParameters.RoleClaimType = "application_roles";
+            options.Events.OnRedirectToIdentityProvider = context =>
+            {
+                context.ProtocolMessage.SetParameter("ui_locales", CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+                return Task.CompletedTask;
+            };
         });
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("Operator", policy => policy.RequireRole("Operator"));

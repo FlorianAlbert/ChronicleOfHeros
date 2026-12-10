@@ -33,8 +33,8 @@ flowchart LR
 | Project | Role | Production packages beyond the SDK |
 |---|---|---|
 | `ChronicleOfHeros.AppHost` | Aspire orchestrator; adds hosts by path, not by reference | `Aspire.Hosting.AppHost`, `Aspire.Hosting.Dotnet`, `Aspire.Hosting.Keycloak`, `Aspire.Hosting.PostgreSQL`, `CommunityToolkit.Aspire.Hosting.Keycloak.Extensions` |
-| `ChronicleOfHeros.Api` | Executable ASP.NET Core host; currently only shared health endpoints | `Aspire.Keycloak.Authentication` |
-| `ChronicleOfHeros.Web` | Executable host: Blazor Web App | `Aspire.Keycloak.Authentication` |
+| `ChronicleOfHeros.Api` | Executable ASP.NET Core host; currently only shared health endpoints | `Aspire.Keycloak.Authentication`, `Microsoft.Bcl.Cryptography` |
+| `ChronicleOfHeros.Web` | Executable host: Blazor Web App | `Aspire.Keycloak.Authentication`, `Microsoft.Bcl.Cryptography` |
 | `ChronicleOfHeros.AccountManagement.Contracts` | Transport-neutral account-creation and administration contracts | None |
 | `ChronicleOfHeros.AccountManagement.Keycloak` | Account-management implementation using the Keycloak Admin API | `Microsoft.Extensions.Http.Resilience` |
 | `ChronicleOfHeros.ServiceDefaults` | Shared host defaults: telemetry, health, service discovery, resilience | `Microsoft.Extensions.Http.Resilience`, `Microsoft.Extensions.ServiceDiscovery`, `OpenTelemetry.*` (exporter, hosting, ASP.NET Core, HTTP, runtime) |
@@ -42,5 +42,9 @@ flowchart LR
 | `ChronicleOfHeros.Architecture.Tests` | ArchUnitNET, project-file, and doc-conformance rules | test only |
 
 - Package versions are central in `Directory.Packages.props`.
+- API and Web reference `Microsoft.Bcl.Cryptography` directly to use the fix
+  for [CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg).
+  Remove the override when `Aspire.Keycloak.Authentication` resolves a patched
+  version on its own.
 - There is no shared or "common" project and no `ChronicleOfHeros.Web.Client` project.
 - `tests/ChronicleOfHeros.Architecture.Tests` enforces project-reference rules and the capability rules listed in [capabilities.md § Enforced rules](capabilities.md#enforced-rules), and checks every verified architecture view against the code, in both directions ([../conventions.md § Verified views](../conventions.md#verified-views)).

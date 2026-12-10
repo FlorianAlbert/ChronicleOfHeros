@@ -20,6 +20,10 @@ Parent: [ARCHITECTURE.md](../../../ARCHITECTURE.md) · Neighbours: [api.md](api.
 | Middleware | `UseHttpsRedirection()`, `UseRequestLocalization()`, `UseAuthentication()`, `UseAuthorization()`. ASP.NET Core's automatic CSRF protection is enabled implicitly; there is no explicit antiforgery middleware |
 | Endpoints | `MapStaticAssets()`, `MapRazorComponents<App>().AddInteractiveServerRenderMode()`, `MapDisplayLanguageEndpoint()`, `MapAuthenticationEndpoints()`, `MapDefaultEndpoints()` |
 
+The OpenID Connect redirect event adds `ui_locales` to authorization requests
+using the UI culture already resolved by request localization
+([localization](../cross-cutting/localization.md#keycloak-sign-in)).
+
 The Web host has no server-side session store or Data Protection configuration of
 its own. It references ServiceDefaults plus the account-management contracts and
 implementation; only composition uses the implementation's registration API.
