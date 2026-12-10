@@ -43,4 +43,4 @@ flowchart LR
 
 - Package versions are central in `Directory.Packages.props`.
 - There is no shared or "common" project and no `ChronicleOfHeros.Web.Client` project.
-- `tests/ChronicleOfHeros.Architecture.Tests` enforces project-reference rules and checks every verified architecture view against the code, in both directions ([../conventions.md § Verified views](../conventions.md#verified-views)).
+- `tests/ChronicleOfHeros.Architecture.Tests` enforces project-reference rules and the capability rules listed in [capabilities.md § Enforced rules](capabilities.md#enforced-rules), and checks every verified architecture view against the code, in both directions ([../conventions.md § Verified views](../conventions.md#verified-views)).

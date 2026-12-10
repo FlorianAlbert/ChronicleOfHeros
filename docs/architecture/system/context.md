@@ -35,4 +35,4 @@ flowchart LR
 
 ## Known deviations
 
-- The PostgreSQL datastore selected by [ADR 0002](../../adr/0002-postgresql-as-the-datastore.md) is provisioned only for Keycloak; the application has no database, relational model, or migration host yet. Tracking: #84.
+- The PostgreSQL datastore selected by [ADR 0002](../../adr/0002-postgresql-as-the-datastore.md) is provisioned only for Keycloak; the application has no database, relational model, or migrations yet. Tracking: #84.

@@ -20,3 +20,20 @@ identity persistence; no application database or migrations are introduced.
 
 See [account-management components](../capabilities/account-management/components.md)
 and [ADR 0006](../../adr/0006-identity-backed-jwt-authentication.md).
+
+## Enforced rules
+
+`tests/ChronicleOfHeros.Architecture.Tests` enforces the capability rules of
+[ADR 0007](../../adr/0007-contract-first-capability-architecture.md) for every
+capability, identified by a `ChronicleOfHeros.<Name>.Contracts` project:
+
+| Rule | Test class |
+|---|---|
+| Reference direction: exactly one implementation project per capability; only executable hosts and `<Implementation>.Tests` reference it | `CapabilityRulesTests` |
+| Internal layers: every implementation type is in `Domain`, `Application`, `Infrastructure`, or `DependencyInjection`. `Domain` depends only on itself and `System.*`. `Application` depends only on `Domain`, the contracts, its own ports, and `System.*`. `Infrastructure` implements every `Application` port. Only `DependencyInjection` depends on `DependencyInjection` | `CapabilityRulesTests` |
+| Public surfaces: the implementation exposes one static registration class in `DependencyInjection` and only allowlisted composition option types. Each allowlisted type is listed by full name with its justification, and today the list holds only `AccountManagementOptions`. Each must be a sealed class in `DependencyInjection` that the registration API takes as `Action<TOptions>`, and stale entries fail. The framework-convention allowlist is empty. The contracts contain only public interfaces, records, and enums, and depend only on themselves and `System.*`. Neither project declares `InternalsVisibleTo` | `CapabilityRulesTests` |
+| Composition roots: outside the capabilities, only a host's `Program` uses implementation types. A host calls one registration method of each implementation it references, exactly once, in `Program.cs` | `CompositionRootRulesTests` |
+| Endpoint adapters: in executable hosts, each `*Endpoint` class maps exactly one endpoint from its static `Map` method. Its handler lambda receives the adapter from dependency injection, and the host registers it with `AddScoped`, `AddSingleton`, or `AddTransient`. No `Map{Get,Post,Put,Delete,Patch,Methods}` call occurs outside an adapter | `EndpointAdapterRulesTests` |
+
+`ArchitectureRuleViolationTests` shows that the reference-direction, registration-call,
+and endpoint-adapter checks report violations.

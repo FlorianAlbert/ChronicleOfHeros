@@ -187,7 +187,7 @@ their own change before completing it.
 
 - The host calls exactly one registration method per installed capability.
   Put alternatives in its `Action<TOptions>` callback, using explicit option
-  methods such as `options => options.EnableMigrations()`.
+  methods such as `options => options.EnableKeycloakAdministration()`.
 - Every service-registration configuration callback calls an explicitly named
   member on its options object. Registration owns configuration binding and
   validation; required invalid configuration fails at startup. Raw configuration
@@ -199,9 +199,10 @@ their own change before completing it.
   authorization, request binding, and response mapping, and depends on
   capability contracts. Register and map adapters explicitly through dependency
   injection, without reflection scanning.
-- A dedicated migrations host enables migrations through capability registration
-  options. The API and Web hosts never run migrations; the AppHost runs the
-  migrations host to completion before the API starts.
+- When a capability owns relational data, the AppHost declares its migrations
+  with `Aspire.Hosting.EntityFrameworkCore` (`AddEFMigrations`), not with a
+  dedicated migrations host or a registration option. Host application code
+  never runs migrations.
 - Project-reference changes are [architectural changes](#architectural-changes);
   the architecture tests' reference rules change with them.
 
@@ -303,8 +304,8 @@ architecture decision.
 - Test capability behavior through public contracts and registration: resolve
   public contract interfaces and assert observable results using contract DTOs.
 - Test relational behavior against PostgreSQL in Testcontainers. Apply the
-  capability's migrations through its migration registration option before
-  constructing runtime registration. PGLite, EF Core InMemory, SQLite, mocked
+  capability's migrations before exercising its runtime registration; the first
+  capability that owns relational data decides how tests apply them. PGLite, EF Core InMemory, SQLite, mocked
   databases, and mocked internal collaborators are not substitutes.
 - Use distributed-application tests for cross-host behavior such as Web-to-API,
   health, and authentication flows, retaining the owned collaborators. Test
