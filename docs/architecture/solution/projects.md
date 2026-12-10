@@ -42,9 +42,11 @@ flowchart LR
 | `ChronicleOfHeros.Architecture.Tests` | ArchUnitNET, project-file, and doc-conformance rules | test only |
 
 - Package versions are central in `Directory.Packages.props`.
-- API and Web reference `Microsoft.Bcl.Cryptography` directly to use the fix
-  for [CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg).
-  Remove the override when `Aspire.Keycloak.Authentication` resolves a patched
-  version on its own.
+- API and Web temporarily reference `Microsoft.Bcl.Cryptography` 11.0.1 to
+  override the vulnerable 11.0.0 dependency for
+  [CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) pulled
+  in by `Aspire.Keycloak.Authentication` for `net11.0`. Remove both direct
+  references and the central version pin when that dependency resolves a
+  patched version on its own.
 - There is no shared or "common" project and no `ChronicleOfHeros.Web.Client` project.
 - `tests/ChronicleOfHeros.Architecture.Tests` enforces project-reference rules and the capability rules listed in [capabilities.md § Enforced rules](capabilities.md#enforced-rules), and checks every verified architecture view against the code, in both directions ([../conventions.md § Verified views](../conventions.md#verified-views)).
