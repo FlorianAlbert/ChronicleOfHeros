@@ -30,9 +30,8 @@ flowchart LR
   The user list is the navigation entry point for account management and links to
   creation. Operators can edit both roles and enabled status or delete other users,
   but cannot disable/delete themselves or remove their own Operator role.
-- No application database or migrations host is currently provisioned.
+- PostgreSQL is provisioned only for Keycloak. The application does not yet
+  store character data and has no database, relational model, or migrations of
+  its own. [ADR 0002](../../adr/0002-postgresql-as-the-datastore.md) selects
+  PostgreSQL for application-owned relational data.
 - [Aspire AppHost](deployment.md) orchestrates the runtime parts for local development; no production deployment target is defined.
-
-## Known deviations
-
-- The PostgreSQL datastore selected by [ADR 0002](../../adr/0002-postgresql-as-the-datastore.md) is provisioned only for Keycloak; the application has no database, relational model, or migrations yet. Tracking: #84.

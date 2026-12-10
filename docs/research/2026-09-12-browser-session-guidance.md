@@ -2,7 +2,12 @@
 
 ## Current applicability
 
-This research is historical. The application no longer enables Interactive Auto ([ADR-0003](../adr/0003-blazor-static-rendering-with-interactive-server.md)), and the Web host's `/api` forwarder has been removed. The BFF plan this research informed (#75) was closed as not planned; the authentication direction is being revisited in #84.
+This research is historical. The application no longer enables Interactive Auto
+([ADR-0003](../adr/0003-blazor-static-rendering-with-interactive-server.md)), and
+the Web host's `/api` forwarder has been removed. The BFF plan this research
+informed ([#75](https://github.com/FlorianAlbert/ChronicleOfHeros/issues/75)) was
+closed as not planned. Web now uses
+[Keycloak OpenID Connect for browser authentication](../adr/0004-same-origin-web-api-gateway.md).
 
 ## Applicability
 
