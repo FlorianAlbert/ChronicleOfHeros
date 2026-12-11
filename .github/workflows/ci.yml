@@ -64,6 +64,7 @@ jobs:
         run: pwsh "tests/ChronicleOfHeros.AppHost.Tests/bin/$CONFIGURATION/net11.0/playwright.ps1" install --with-deps chromium
 
       # Every test project references the coverage extension, so one run covers the solution.
+      # Architecture tests use dynamic instrumentation so they inspect unmodified assemblies.
       - name: Test
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: >
