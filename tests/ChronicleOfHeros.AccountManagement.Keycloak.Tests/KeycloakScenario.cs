@@ -33,7 +33,7 @@ internal sealed class KeycloakScenario : HttpMessageHandler
         builder.Configuration["KeycloakAdministration:ClientSecret"] = "test-secret";
         _ = builder.Services.ConfigureHttpClientDefaults(client =>
             client.ConfigurePrimaryHttpMessageHandler(() => this).AddStandardResilienceHandler());
-        _ = builder.AddAccountManagement(options => options.EnableKeycloakAdministration());
+        _ = builder.AddKeycloakAccountManagement();
         using ServiceProvider services = builder.Services.BuildServiceProvider();
         using IServiceScope scope = services.CreateScope();
 

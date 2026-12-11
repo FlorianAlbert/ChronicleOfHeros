@@ -14,7 +14,7 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
-builder.AddAccountManagement(options => options.EnableKeycloakAdministration());
+builder.AddKeycloakAccountManagement();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()

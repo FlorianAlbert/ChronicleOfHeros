@@ -186,8 +186,10 @@ their own change before completing it.
 ### Registration and composition
 
 - The host calls exactly one registration method per installed capability.
-  Put alternatives in its `Action<TOptions>` callback, using explicit option
-  methods such as `options => options.EnableKeycloakAdministration()`.
+  The method is named for the implementation it installs,
+  `Add<Implementation><Capability>`, not for the provider-neutral contract.
+  It takes an `Action<TOptions>` callback only when the implementation needs
+  configuration that belongs in code; otherwise it takes no parameters.
 - Every service-registration configuration callback calls an explicitly named
   member on its options object. Registration owns configuration binding and
   validation; required invalid configuration fails at startup. Raw configuration

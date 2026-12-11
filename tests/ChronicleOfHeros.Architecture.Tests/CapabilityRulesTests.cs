@@ -19,11 +19,7 @@ public sealed class CapabilityRulesTests
     private static readonly string[] Layers = ["Domain", "Application", "Infrastructure", "DependencyInjection"];
 
     // Public composition option types of a capability implementation, by full name, each with the reason it must be public.
-    private static readonly Dictionary<string, string> CompositionOptionTypes = new(StringComparer.Ordinal)
-    {
-        ["ChronicleOfHeros.AccountManagement.Keycloak.DependencyInjection.AccountManagementOptions"] =
-            "Hosts select the provider with options => options.EnableKeycloakAdministration() in AddAccountManagement.",
-    };
+    private static readonly Dictionary<string, string> CompositionOptionTypes = new(StringComparer.Ordinal);
 
     // Public framework-convention types of a capability implementation, by full name. Each entry requires an ADR (ADR 0007).
     private static readonly string[] FrameworkConventionTypes = [];
@@ -147,6 +143,25 @@ public sealed class CapabilityRulesTests
 
         Assert.DoesNotContain(CompositionOptionTypes.Keys, name => !exported.Contains(name));
     }
+
+    /// <summary>
+    /// Verifies that every public registration method is named <c>Add&lt;Implementation&gt;&lt;Capability&gt;</c> after the
+    /// implementation it installs, for example <c>AddKeycloakAccountManagement</c>.
+    /// </summary>
+    [Fact]
+    public void Registration_methods_are_named_for_their_implementation() =>
+        Assert.Empty(CapabilityModel.All.SelectMany(capability =>
+        {
+            string registration = $"{capability.Implementation}.DependencyInjection";
+            string qualifier = capability.Implementation[$"ChronicleOfHeros.{capability.Name}".Length..]
+                .Replace(".", string.Empty, StringComparison.Ordinal);
+            string expected = $"Add{qualifier}{capability.Name}";
+            return SolutionProjects.Named(capability.Implementation).LoadAssembly().GetExportedTypes()
+                .Where(type => !type.IsNested && type.Namespace == registration && type is { IsClass: true, IsAbstract: true, IsSealed: true })
+                .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
+                .Where(method => !method.IsSpecialName && method.Name != expected)
+                .Select(method => $"{method.DeclaringType!.FullName}.{method.Name} must be named {expected}.");
+        }));
 
     /// <summary>
     /// Verifies that contracts contain only public interfaces and DTOs (records and enums).

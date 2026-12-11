@@ -26,7 +26,7 @@ public sealed class AccountCreationTests
         builder.Configuration["KeycloakAdministration:ClientSecret"] = secret;
 
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() =>
-            builder.AddAccountManagement(options => options.EnableKeycloakAdministration()));
+            builder.AddKeycloakAccountManagement());
 
         Assert.Contains("KeycloakAdministration:ClientSecret", error.Message, StringComparison.Ordinal);
     }

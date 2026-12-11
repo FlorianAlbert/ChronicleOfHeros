@@ -49,15 +49,15 @@ classDiagram
     class KeycloakAccountAdministration {
         <<service>>
     }
-    class AccountManagementExtensions {
+    class KeycloakAccountManagementExtensions {
         <<registration>>
     }
     UserAdministration ..|> IUserAdministration
     UserAdministration ..> NewAccount : validate
     UserAdministration --> IAccountAdministration
     KeycloakAccountAdministration ..|> IAccountAdministration
-    AccountManagementExtensions ..> UserAdministration : register
-    AccountManagementExtensions ..> KeycloakAccountAdministration : register
+    KeycloakAccountManagementExtensions ..> UserAdministration : register
+    KeycloakAccountManagementExtensions ..> KeycloakAccountAdministration : register
 ```
 
 `UserAdministration` normalizes names and validates basic length/username constraints.
@@ -106,8 +106,8 @@ response may leave a disabled account whose ID was not received; a lost enable
 response or failed cleanup may require administrator inspection. The UI reports
 this uncertainty instead of claiming the account was created.
 
-Registration validates `KeycloakAdministration:ClientSecret` at startup. Only the
-registration API and its provider-selection options are public implementation types.
+Registration validates `KeycloakAdministration:ClientSecret` at startup. Only the registration class `KeycloakAccountManagementExtensions`, with its
+parameterless `AddKeycloakAccountManagement()`, is a public implementation type.
 Password resets and credential recovery are not implemented.
 
 ## Administration flow

@@ -11,7 +11,7 @@ Parent: [ARCHITECTURE.md](../../../ARCHITECTURE.md) · Neighbours: [api.md](api.
 | Step | Code |
 |---|---|
 | Service defaults | `AddServiceDefaults()` ([../cross-cutting/observability.md](../cross-cutting/observability.md)) |
-| Account management | `AddAccountManagement(options => options.EnableKeycloakAdministration())`; startup-validated server-side administration secret ([../capabilities/account-management/components.md](../capabilities/account-management/components.md)) |
+| Account management | `AddKeycloakAccountManagement()`; startup-validated server-side administration secret ([../capabilities/account-management/components.md](../capabilities/account-management/components.md)) |
 | Razor components | `AddRazorComponents().AddInteractiveServerComponents()` |
 | Localization | `AddLocalization()`, `MissingTranslationDiagnosticStringLocalizerFactory` as `IStringLocalizerFactory`, `RequestLocalizationOptions.ConfigureDisplayLanguages(["en-US", "de-DE"])` ([../cross-cutting/localization.md](../cross-cutting/localization.md)) |
 | Endpoint adapters | `AddDisplayLanguageEndpoint(["en-US", "de-DE"])`, `AddAuthenticationEndpoints()` |

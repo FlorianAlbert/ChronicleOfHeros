@@ -8,24 +8,16 @@ using Microsoft.Extensions.Logging;
 
 namespace ChronicleOfHeros.AccountManagement.Keycloak.DependencyInjection;
 
-/// <summary>Installs the account-management capability.</summary>
-public static class AccountManagementExtensions
+/// <summary>Installs the Keycloak implementation of the account-management capability.</summary>
+public static class KeycloakAccountManagementExtensions
 {
     extension(IHostApplicationBuilder builder)
     {
-        /// <summary>Registers account management with startup-validated administration configuration.</summary>
-        /// <param name="configure">Selects the provider.</param>
+        /// <summary>Registers Keycloak account management with startup-validated administration configuration.</summary>
         /// <returns>The host builder.</returns>
-        public IHostApplicationBuilder AddAccountManagement(Action<AccountManagementOptions> configure)
+        public IHostApplicationBuilder AddKeycloakAccountManagement()
         {
             ArgumentNullException.ThrowIfNull(builder);
-            ArgumentNullException.ThrowIfNull(configure);
-            AccountManagementOptions options = new();
-            configure(options);
-            if (!options.KeycloakAdministrationEnabled)
-            {
-                throw new InvalidOperationException("Select a provider with EnableKeycloakAdministration().");
-            }
 
             string secret = builder.Configuration["KeycloakAdministration:ClientSecret"]
                 ?? throw new InvalidOperationException("KeycloakAdministration:ClientSecret is required.");
