@@ -49,13 +49,6 @@ jobs:
         id: build
         run: dotnet build ChronicleOfHeros.slnx --configuration "$CONFIGURATION"
 
-      - name: Test Keycloak account management
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: >
-          dotnet test --project tests/ChronicleOfHeros.AccountManagement.Keycloak.Tests/ChronicleOfHeros.AccountManagement.Keycloak.Tests.csproj
-          --configuration "$CONFIGURATION" --no-build
-          --report-xunit-trx --results-directory "$RESULTS_DIR"
-
       # Aspire hosts talk HTTPS to each other and Chromium loads the Web host over HTTPS:
       # OpenSSL trusts the dev cert via SSL_CERT_DIR, Chromium via the NSS database.
       - name: Trust HTTPS development certificate
@@ -70,23 +63,13 @@ jobs:
       - name: Install Playwright Chromium
         run: pwsh "tests/ChronicleOfHeros.AppHost.Tests/bin/$CONFIGURATION/net11.0/playwright.ps1" install --with-deps chromium
 
-      # The architecture tests carry no coverage extension, so each project runs separately.
-      - name: Test architecture
+      # Every test project references the coverage extension, so one run covers the solution.
+      - name: Test
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: >
-          dotnet test --project tests/ChronicleOfHeros.Architecture.Tests/ChronicleOfHeros.Architecture.Tests.csproj
-          --configuration "$CONFIGURATION" --no-build
+          dotnet test --configuration "$CONFIGURATION" --no-build
           --report-xunit-trx --results-directory "$RESULTS_DIR"
-
-      # A step timeout fails instead of cancelling, so results still upload after a hang.
-      - name: Test AppHost
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 20
-        run: >
-          dotnet test --project tests/ChronicleOfHeros.AppHost.Tests/ChronicleOfHeros.AppHost.Tests.csproj
-          --configuration "$CONFIGURATION" --no-build
-          --report-xunit-trx --results-directory "$RESULTS_DIR"
-          --coverage --coverage-output-format cobertura --coverage-output apphost.cobertura.xml
+          --coverage --coverage-output-format cobertura
 
       - name: Generate coverage report
         if: ${{ !cancelled() && hashFiles('TestResults/*.cobertura.xml') != '' }}
