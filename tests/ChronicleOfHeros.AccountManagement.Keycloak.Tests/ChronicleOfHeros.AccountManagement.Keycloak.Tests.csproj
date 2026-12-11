@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/ChronicleOfHeros.AccountManagement.Contracts/ChronicleOfHeros.AccountManagement.Contracts.csproj" />
+    <ProjectReference Include="../../src/ChronicleOfHeros.AccountManagement.Keycloak/ChronicleOfHeros.AccountManagement.Keycloak.csproj" />
+  </ItemGroup>
+</Project>

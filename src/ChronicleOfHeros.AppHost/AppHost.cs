@@ -2,31 +2,34 @@ using Aspire.Hosting.Dotnet;
 
 IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(args);
 
-IResourceBuilder<PostgresDatabaseResource> database = builder.AddPostgres("postgres")
-    .AddDatabase("chronicleofheros");
+IResourceBuilder<ParameterResource> bootstrapUsername = builder.AddParameter("bootstrap-operator-username");
+IResourceBuilder<ParameterResource> bootstrapPassword = builder.AddParameter("bootstrap-operator-password", secret: true);
+IResourceBuilder<ParameterResource> accountManagementSecret = builder.AddParameter("account-management-client-secret", secret: true);
 
-IResourceBuilder<ParameterResource> bootstrapOperatorUsername = builder.AddParameter("bootstrap-operator-username");
-IResourceBuilder<ParameterResource> bootstrapOperatorTemporaryPassword = builder.AddParameter("bootstrap-operator-temporary-password", secret: true);
-IResourceBuilder<ParameterResource> jwtSigningPrivateKey = builder.AddParameter("jwt-signing-private-key", secret: true);
-IResourceBuilder<ParameterResource> jwtIssuer = builder.AddParameter("jwt-issuer");
-IResourceBuilder<ParameterResource> jwtAudience = builder.AddParameter("jwt-audience");
+IResourceBuilder<PostgresServerResource> postgres = builder.AddPostgres("postgres");
 
-IResourceBuilder<DotnetProjectResource> migrations = builder.AddDotnetProject("migrations", "../ChronicleOfHeros.Migrations/ChronicleOfHeros.Migrations.csproj")
-    .WithReference(database)
-    .WaitFor(database);
+IResourceBuilder<PostgresDatabaseResource> keycloakDatabase = postgres.AddDatabase("keycloakdb");
+IResourceBuilder<KeycloakResource> keycloak = builder.AddKeycloak("keycloak", 8080)
+    .WithRealmImport("./Keycloak/chronicleofheroes-realm.json")
+    .WithBindMount("./Keycloak/themes/chronicleofheros", "/opt/keycloak/themes/chronicleofheros", isReadOnly: true)
+    .WithEnvironment("CHRONICLE_BOOTSTRAP_USERNAME", bootstrapUsername)
+    .WithEnvironment("CHRONICLE_BOOTSTRAP_PASSWORD", bootstrapPassword)
+    .WithEnvironment("CHRONICLE_ACCOUNT_MANAGEMENT_SECRET", accountManagementSecret)
+    .WithPostgres(keycloakDatabase);
 
 IResourceBuilder<DotnetProjectResource> api = builder.AddDotnetProject("api", "../ChronicleOfHeros.Api/ChronicleOfHeros.Api.csproj")
-    .WithReference(database)
-    .WithEnvironment("BootstrapOperator__Username", bootstrapOperatorUsername)
-    .WithEnvironment("BootstrapOperator__TemporaryPassword", bootstrapOperatorTemporaryPassword)
-    .WithEnvironment("Jwt__SigningPrivateKey", jwtSigningPrivateKey)
-    .WithEnvironment("Jwt__Issuer", jwtIssuer)
-    .WithEnvironment("Jwt__Audience", jwtAudience)
-    .WaitForCompletion(migrations)
-    .WithHttpHealthCheck("/health");
+    .WithHttpHealthCheck("/health")
+    .WithReference(keycloak)
+    .WaitFor(keycloak);
 
-builder.AddDotnetProject("web", "../ChronicleOfHeros.Web/ChronicleOfHeros.Web.csproj")
+IResourceBuilder<DotnetProjectResource> web = builder.AddDotnetProject("web", "../ChronicleOfHeros.Web/ChronicleOfHeros.Web.csproj")
+    .WithEnvironment("KeycloakAdministration__ClientSecret", accountManagementSecret)
+    .WithHttpHealthCheck("/health")
+    .WithReference(keycloak)
+    .WaitFor(keycloak)
     .WithReference(api)
     .WaitFor(api);
+
+keycloak.WithEnvironment("WEB_PUBLIC_ORIGIN", web.GetEndpoint("https").PrimaryBrowserOrigin);
 
 builder.Build().Run();

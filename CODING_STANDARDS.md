@@ -186,8 +186,10 @@ their own change before completing it.
 ### Registration and composition
 
 - The host calls exactly one registration method per installed capability.
-  Put alternatives in its `Action<TOptions>` callback, using explicit option
-  methods such as `options => options.EnableMigrations()`.
+  The method is named for the implementation it installs,
+  `Add<Implementation><Capability>`, not for the provider-neutral contract.
+  It takes an `Action<TOptions>` callback only when the implementation needs
+  configuration that belongs in code; otherwise it takes no parameters.
 - Every service-registration configuration callback calls an explicitly named
   member on its options object. Registration owns configuration binding and
   validation; required invalid configuration fails at startup. Raw configuration
@@ -199,9 +201,10 @@ their own change before completing it.
   authorization, request binding, and response mapping, and depends on
   capability contracts. Register and map adapters explicitly through dependency
   injection, without reflection scanning.
-- A dedicated migrations host enables migrations through capability registration
-  options. The API and Web hosts never run migrations; the AppHost runs the
-  migrations host to completion before the API starts.
+- When a capability owns relational data, the AppHost declares its migrations
+  with `Aspire.Hosting.EntityFrameworkCore` (`AddEFMigrations`), not with a
+  dedicated migrations host or a registration option. Host application code
+  never runs migrations.
 - Project-reference changes are [architectural changes](#architectural-changes);
   the architecture tests' reference rules change with them.
 
@@ -241,17 +244,17 @@ See [ADR 0002](docs/adr/0002-postgresql-as-the-datastore.md) and
   `https://` only, never `https+http://`. Transport security for non-HTTP
   protocols, such as PostgreSQL TLS, belongs to the deferred deployment-topology
   decision.
-- The Web host is the sole browser-facing origin and acts as a backend for
-  frontend (BFF); the API remains an internal JWT-bearer API. Expose explicit,
-  capability-owned browser adapters rather than a blanket API forwarder.
-- Keep API tokens server-side. Browser authentication uses an opaque Web session
-  cookie; browser mutations require antiforgery validation. Follow the session,
-  token custody, authorization, refresh, and sign-out requirements in
-  [ADR 0004](docs/adr/0004-same-origin-web-api-gateway.md) and
-  [ADR 0006](docs/adr/0006-identity-backed-jwt-authentication.md). Both ADRs
-  are under revision (#84): the current code's departures from this rule and
-  the previous one are known deviations, and agents MUST NOT resolve them
-  outside #84.
+- The Web host is the sole browser-facing origin. Any Web-to-API calls MUST be
+  server-to-server; Web MUST NOT expose a browser route that forwards to the API.
+- The API validates Keycloak bearer tokens but currently has no application
+  authorization policies or application endpoints. Browser mutations require
+  antiforgery validation. Keycloak owns accounts and authentication under
+  [ADR 0006](docs/adr/0006-identity-backed-jwt-authentication.md). Web establishes
+  browser sessions through OIDC using the ASP.NET Core protected authentication
+  cookie, including saved OIDC tokens, as described in
+  [ADR 0004](docs/adr/0004-same-origin-web-api-gateway.md).
+  Operator-mediated creation uses the account-management capability from Web;
+  administrative client credentials stay server-side, separate from browser OIDC.
 
 See also [ADR 0001](docs/adr/0001-aspire-orchestrated-distributed-architecture.md)
 and [ADR 0003](docs/adr/0003-blazor-static-rendering-with-interactive-server.md).
@@ -286,19 +289,35 @@ See [GLOSSARY.md](GLOSSARY.md) for display-language behavior and
 [ADR 0005](docs/adr/0005-localization-architecture.md) for the localization
 architecture decision.
 
+## Web UI style
+
+- Web pages and components MUST follow the [UI style guide](docs/ui-style-guide.md):
+  take colours, fonts, radii and shadows from the custom properties in
+  `src/ChronicleOfHeros.Web/wwwroot/app.css`, and reuse its shared component
+  classes before writing page-specific styles.
+- Component-scoped CSS covers layout and page-specific details only; it MUST NOT
+  hard-code a colour or font a token covers or restyle a shared component.
+  Extend `app.css` and the guide instead.
+- Pages written before the guide adopt it when they are next substantially
+  changed.
+
 ## Tests and verification
 
 - Test capability behavior through public contracts and registration: resolve
   public contract interfaces and assert observable results using contract DTOs.
 - Test relational behavior against PostgreSQL in Testcontainers. Apply the
-  capability's migrations through its migration registration option before
-  constructing runtime registration. PGLite, EF Core InMemory, SQLite, mocked
+  capability's migrations before exercising its runtime registration; the first
+  capability that owns relational data decides how tests apply them. PGLite, EF Core InMemory, SQLite, mocked
   databases, and mocked internal collaborators are not substitutes.
-- Use distributed-application tests for cross-host behavior such as gateway,
+- Use distributed-application tests for cross-host behavior such as Web-to-API,
   health, and authentication flows, retaining the owned collaborators. Test
   browser-visible behavior with C# Playwright or an Aspire integration test
   rather than mocking a component's own services. Use xUnit v3 for .NET tests
   and `Aspire.Hosting.Testing` for distributed-application tests.
+- Test projects live under `tests/` and inherit the Microsoft.Testing.Platform
+  runner settings, xUnit v3, code coverage, and the global `Xunit` using from
+  `tests/Directory.Build.props`. Their project files declare only
+  project-specific packages and references.
 - Architecture tests are build-breaking and cover reference direction, internal
   layers, public surfaces, composition roots, and endpoint rules; review is
   still responsible for cohesion and single-responsibility judgment.
@@ -311,7 +330,7 @@ architecture decision.
   run on Microsoft.Testing.Platform (see `global.json`), so select a test
   project with `--project`, for example
   `dotnet test --project tests/ChronicleOfHeros.Architecture.Tests/ChronicleOfHeros.Architecture.Tests.csproj`.
-  The AppHost and Identity test projects need Docker. When a running app locks
+  The AppHost test project needs Docker. When a running app locks
   build outputs, add `--artifacts-path artifacts` (git-ignored; it must stay
   inside the repository because the architecture tests locate the repository
   root from their output directory).

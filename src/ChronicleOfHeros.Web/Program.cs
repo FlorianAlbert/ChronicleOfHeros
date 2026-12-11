@@ -1,3 +1,4 @@
+using ChronicleOfHeros.AccountManagement.Keycloak.DependencyInjection;
 using ChronicleOfHeros.Web.Components;
 using ChronicleOfHeros.Web.Endpoints;
 using ChronicleOfHeros.Web.Extensions;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.Localization;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.AddKeycloakAccountManagement();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -19,6 +21,9 @@ builder.Services.Configure<RequestLocalizationOptions>(
     options => options.ConfigureDisplayLanguages(supportedCultures));
 
 builder.AddDisplayLanguageEndpoint(supportedCultures);
+builder.AddAuthenticationEndpoints();
+
+builder.AddKeycloakAuthentication();
 
 WebApplication app = builder.Build();
 
@@ -33,13 +38,15 @@ app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages:
 app.UseHttpsRedirection();
 app.UseRequestLocalization();
 
-app.UseAntiforgery();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
 app.MapDisplayLanguageEndpoint();
+app.MapAuthenticationEndpoints();
 
 app.MapDefaultEndpoints();
 

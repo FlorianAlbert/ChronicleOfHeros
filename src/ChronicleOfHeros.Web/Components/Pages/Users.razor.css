@@ -1,0 +1,90 @@
+/* Layout only; visuals come from the shared house style in wwwroot/app.css. */
+.users-layout {
+    align-items: start;
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    margin: 0 auto;
+    max-width: 72rem;
+}
+
+.user-columns,
+.user-row {
+    align-items: center;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.5fr);
+}
+
+.user-columns {
+    padding: 0 1.1rem;
+}
+
+.user-list {
+    display: grid;
+    gap: .75rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.user-cell {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    min-width: 0;
+}
+
+.user-name {
+    font: 1.05rem var(--font-display);
+    overflow-wrap: anywhere;
+}
+
+.user-row.is-off .user-name {
+    color: var(--muted);
+}
+
+.user-panel {
+    position: sticky;
+    top: 1rem;
+}
+
+.user-panel fieldset {
+    border: 0;
+    margin: 0;
+    min-width: 0;
+    padding: 0;
+}
+
+.user-panel-head {
+    align-items: center;
+    display: flex;
+    gap: .75rem;
+    margin-bottom: 1rem;
+}
+
+.user-panel-head .avatar {
+    height: 3rem;
+    width: 3rem;
+}
+
+.user-panel-head small {
+    color: var(--muted);
+}
+
+.user-save {
+    margin: .25rem 0 1.5rem;
+}
+
+.user-empty {
+    color: var(--muted);
+    margin: 2rem 0;
+    text-align: center;
+}
+
+@media (max-width: 52rem) {
+    .users-layout {
+        grid-template-columns: 1fr;
+    }
+}

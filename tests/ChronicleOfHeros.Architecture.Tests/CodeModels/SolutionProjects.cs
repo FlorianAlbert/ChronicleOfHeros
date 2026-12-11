@@ -32,6 +32,11 @@ internal sealed record SolutionProject(string Name, string Path)
     }
 
     /// <summary>
+    /// Gets the repository-relative project directory with <c>/</c> separators.
+    /// </summary>
+    internal string DirectoryPath => Path[..Path.LastIndexOf('/', StringComparison.Ordinal)];
+
+    /// <summary>
     /// Loads the project file.
     /// </summary>
     internal XDocument Load() => XDocument.Load(FullPath);

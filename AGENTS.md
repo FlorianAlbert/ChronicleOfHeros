@@ -37,6 +37,10 @@ when the exact scope fails. A type-search miss does not establish member absence
 
 For code design, implementation, or review, follow [CODING_STANDARDS.md](CODING_STANDARDS.md), including every relevant section, and the relevant [ARCHITECTURE.md](ARCHITECTURE.md) slices.
 
+### UI style
+
+For Web UI work, follow [the UI style guide](docs/ui-style-guide.md): use the shared tokens and component classes in `src/ChronicleOfHeros.Web/wwwroot/app.css` and keep component CSS to layout.
+
 ## Workflow gates
 
 - **Git:** Before repository edits or Git writes, follow [the Git workflow](docs/agents/git-workflow.md), including hook installation, task branches, operation permissions, and handoff.
