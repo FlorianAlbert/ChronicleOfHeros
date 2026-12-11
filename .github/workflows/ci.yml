@@ -68,7 +68,7 @@ jobs:
           dotnet dev-certs https --check --trust
 
       - name: Install Playwright Chromium
-        run: pwsh "src/ChronicleOfHeros.AppHost.Tests/bin/$CONFIGURATION/net11.0/playwright.ps1" install --with-deps chromium
+        run: pwsh "tests/ChronicleOfHeros.AppHost.Tests/bin/$CONFIGURATION/net11.0/playwright.ps1" install --with-deps chromium
 
       # The architecture tests carry no coverage extension, so each project runs separately.
       - name: Test architecture
@@ -83,7 +83,7 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 20
         run: >
-          dotnet test --project src/ChronicleOfHeros.AppHost.Tests/ChronicleOfHeros.AppHost.Tests.csproj
+          dotnet test --project tests/ChronicleOfHeros.AppHost.Tests/ChronicleOfHeros.AppHost.Tests.csproj
           --configuration "$CONFIGURATION" --no-build
           --report-xunit-trx --results-directory "$RESULTS_DIR"
           --coverage --coverage-output-format cobertura --coverage-output apphost.cobertura.xml
