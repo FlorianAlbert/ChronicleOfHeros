@@ -9,7 +9,7 @@ Parent: [ARCHITECTURE.md](../../../ARCHITECTURE.md) · Neighbours: [web.md](web.
 `Program.cs` (top-level statements), in order:
 
 1. `AddServiceDefaults()` ([../cross-cutting/observability.md](../cross-cutting/observability.md)).
-2. `AddAuthentication().AddKeycloakJwtBearer("keycloak", "chronicleofheroes")` with authority `https://keycloak/realms/chronicleofheroes` and audience `chronicleofheroes-api`; `AddAuthorizationBuilder()` without policies.
+2. `AddKeycloakAuthentication()` (internal `Extensions/AuthenticationExtensions.cs`) registers `AddAuthentication().AddKeycloakJwtBearer("keycloak", "chronicleofheroes")` with authority `https://keycloak/realms/chronicleofheroes` and audience `chronicleofheroes-api`; `AddAuthorizationBuilder()` without policies.
 3. Build the application.
 4. `UseHttpsRedirection()`, `UseAuthentication()`, `UseAuthorization()`.
 5. `MapDefaultEndpoints()`.
