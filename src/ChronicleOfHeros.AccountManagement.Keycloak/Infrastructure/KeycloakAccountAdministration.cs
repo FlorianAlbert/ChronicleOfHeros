@@ -121,26 +121,34 @@ internal sealed partial class KeycloakAccountAdministration(
                     cancellationToken).ConfigureAwait(false);
                 _ = response.EnsureSuccessStatusCode();
                 using JsonDocument page = await ReadJsonAsync(response, cancellationToken).ConfigureAwait(false);
-                foreach (JsonElement user in page.RootElement.EnumerateArray())
+                JsonElement accounts = RequireJsonKind(page.RootElement, JsonValueKind.Array);
+                foreach (JsonElement user in accounts.EnumerateArray())
                 {
+                    _ = RequireJsonKind(user, JsonValueKind.Object);
                     if (user.TryGetProperty("serviceAccountClientId", out _))
                     {
                         continue;
                     }
 
-                    string id = user.GetProperty("id").GetString()
-                        ?? throw new JsonException("Keycloak returned an account without an identifier.");
-                    string username = user.GetProperty("username").GetString()
-                        ?? throw new JsonException("Keycloak returned an account without a username.");
-                    using JsonDocument roles = await GetRolesAsync(id, cancellationToken).ConfigureAwait(false);
-                    string?[] names = [.. roles.RootElement.EnumerateArray().Select(role => role.GetProperty("name").GetString())];
+                    string id = ReadRequiredString(user, "id");
+                    string username = ReadRequiredString(user, "username");
+                    bool enabled = ReadRequiredProperty(user, "enabled").ValueKind switch
+                    {
+                        JsonValueKind.True => true,
+                        JsonValueKind.False => false,
+                        _ => throw new JsonException("Keycloak returned a non-boolean enabled status."),
+                    };
                     bool setupPending = user.TryGetProperty("requiredActions", out JsonElement actions)
-                        && actions.GetArrayLength() > 0;
-                    users.Add(new(id, username, user.GetProperty("enabled").GetBoolean(), setupPending,
+                        && RequireJsonKind(actions, JsonValueKind.Array).GetArrayLength() > 0;
+                    using HttpResponseMessage rolesResponse = await GetRolesResponseAsync(id, cancellationToken).ConfigureAwait(false);
+                    _ = rolesResponse.EnsureSuccessStatusCode();
+                    using JsonDocument roles = await ReadJsonAsync(rolesResponse, cancellationToken).ConfigureAwait(false);
+                    string[] names = [.. ReadRoles(roles).Select(role => role.Name)];
+                    users.Add(new(id, username, enabled, setupPending,
                         names.Contains("Player", StringComparer.Ordinal), names.Contains("Operator", StringComparer.Ordinal)));
                 }
 
-                if (page.RootElement.GetArrayLength() < pageSize)
+                if (accounts.GetArrayLength() < pageSize)
                 {
                     break;
                 }
@@ -160,12 +168,19 @@ internal sealed partial class KeycloakAccountAdministration(
         try
         {
             await AuthenticateAsync(cancellationToken).ConfigureAwait(false);
-            using JsonDocument currentRoles = await GetRolesAsync(request.UserId, cancellationToken).ConfigureAwait(false);
+            using HttpResponseMessage rolesResponse = await GetRolesResponseAsync(request.UserId, cancellationToken).ConfigureAwait(false);
+            if (rolesResponse.StatusCode == HttpStatusCode.NotFound)
+            {
+                return UserManagementStatus.NotFound;
+            }
+
+            _ = rolesResponse.EnsureSuccessStatusCode();
+            using JsonDocument rolesDocument = await ReadJsonAsync(rolesResponse, cancellationToken).ConfigureAwait(false);
+            (string Name, JsonElement Role)[] currentRoles = [.. ReadRoles(rolesDocument)];
             foreach ((string name, bool selected) in new[] { ("Player", request.Player), ("Operator", request.Operator) })
             {
-                JsonElement? assigned = currentRoles.RootElement.EnumerateArray()
-                    .Where(role => role.GetProperty("name").GetString() == name)
-                    .Select(role => (JsonElement?)role).FirstOrDefault();
+                JsonElement? assigned = currentRoles.Where(role => role.Name == name)
+                    .Select(role => (JsonElement?)role.Role).FirstOrDefault();
                 if (selected == assigned.HasValue)
                 {
                     continue;
@@ -191,24 +206,35 @@ internal sealed partial class KeycloakAccountAdministration(
                     Content = JsonContent.Create(new[] { role }),
                 };
                 using HttpResponseMessage changeResponse = await client.SendAsync(change, cancellationToken).ConfigureAwait(false);
+                if (changeResponse.StatusCode == HttpStatusCode.NotFound)
+                {
+                    return UserManagementStatus.NotFound;
+                }
+
                 _ = changeResponse.EnsureSuccessStatusCode();
             }
 
             string userPath = $"{AdminPath}/users/{Uri.EscapeDataString(request.UserId)}";
             using HttpResponseMessage userResponse = await client.GetAsync(
                 new Uri(userPath, UriKind.Relative), cancellationToken).ConfigureAwait(false);
+            if (userResponse.StatusCode == HttpStatusCode.NotFound)
+            {
+                return UserManagementStatus.NotFound;
+            }
+
             _ = userResponse.EnsureSuccessStatusCode();
             JsonObject user = await userResponse.Content.ReadFromJsonAsync<JsonObject>(cancellationToken).ConfigureAwait(false)
                 ?? throw new JsonException("Keycloak returned an empty account.");
             user["enabled"] = request.Enabled;
             using HttpResponseMessage response = await client.PutAsJsonAsync(
                 userPath, user, cancellationToken).ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return UserManagementStatus.NotFound;
+            }
+
             _ = response.EnsureSuccessStatusCode();
             return UserManagementStatus.Succeeded;
-        }
-        catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
-        {
-            return UserManagementStatus.NotFound;
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
@@ -224,12 +250,13 @@ internal sealed partial class KeycloakAccountAdministration(
             await AuthenticateAsync(cancellationToken).ConfigureAwait(false);
             using HttpResponseMessage response = await client.DeleteAsync(
                 new Uri($"{AdminPath}/users/{Uri.EscapeDataString(userId)}", UriKind.Relative), cancellationToken).ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return UserManagementStatus.NotFound;
+            }
+
             _ = response.EnsureSuccessStatusCode();
             return UserManagementStatus.Succeeded;
-        }
-        catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
-        {
-            return UserManagementStatus.NotFound;
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
@@ -238,14 +265,32 @@ internal sealed partial class KeycloakAccountAdministration(
         }
     }
 
-    private async Task<JsonDocument> GetRolesAsync(string userId, CancellationToken cancellationToken)
-    {
-        using HttpResponseMessage response = await client.GetAsync(
+    private Task<HttpResponseMessage> GetRolesResponseAsync(string userId, CancellationToken cancellationToken)
+        => client.GetAsync(
             new Uri($"{AdminPath}/users/{Uri.EscapeDataString(userId)}/role-mappings/realm", UriKind.Relative),
-            cancellationToken).ConfigureAwait(false);
-        _ = response.EnsureSuccessStatusCode();
-        return await ReadJsonAsync(response, cancellationToken).ConfigureAwait(false);
+            cancellationToken);
+
+    private static IEnumerable<(string Name, JsonElement Role)> ReadRoles(JsonDocument document)
+        => RequireJsonKind(document.RootElement, JsonValueKind.Array).EnumerateArray()
+            .Select(role => (ReadRequiredString(role, "name"), role));
+
+    private static string ReadRequiredString(JsonElement element, string name)
+    {
+        string? value = RequireJsonKind(ReadRequiredProperty(element, name), JsonValueKind.String).GetString();
+        return !string.IsNullOrWhiteSpace(value)
+            ? value
+            : throw new JsonException($"Keycloak returned an empty '{name}' property.");
     }
+
+    private static JsonElement ReadRequiredProperty(JsonElement element, string name)
+        => RequireJsonKind(element, JsonValueKind.Object).TryGetProperty(name, out JsonElement value)
+            ? value
+            : throw new JsonException($"Keycloak did not return the '{name}' property.");
+
+    private static JsonElement RequireJsonKind(JsonElement element, JsonValueKind kind)
+        => element.ValueKind == kind
+            ? element
+            : throw new JsonException($"Keycloak returned an unexpected JSON type; expected {kind}.");
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Keycloak account administration failed during {Operation} ({FailureType}). Changes may have partially applied.")]
     private static partial void LogAdministrationFailure(ILogger logger, string operation, string failureType);

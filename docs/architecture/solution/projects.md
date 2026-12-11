@@ -17,7 +17,10 @@ flowchart LR
     architectureTests["ChronicleOfHeros.Architecture.Tests"]
     accountContracts["ChronicleOfHeros.AccountManagement.Contracts"]
     accountKeycloak["ChronicleOfHeros.AccountManagement.Keycloak"]
+    accountKeycloakTests["ChronicleOfHeros.AccountManagement.Keycloak.Tests"]
     accountKeycloak --> accountContracts
+    accountKeycloakTests --> accountContracts
+    accountKeycloakTests --> accountKeycloak
     web --> accountContracts
     web --> accountKeycloak
     api --> serviceDefaults
@@ -37,6 +40,7 @@ flowchart LR
 | `ChronicleOfHeros.Web` | Executable host: Blazor Web App | `Aspire.Keycloak.Authentication`, `Microsoft.Bcl.Cryptography` |
 | `ChronicleOfHeros.AccountManagement.Contracts` | Transport-neutral account-creation and administration contracts | None |
 | `ChronicleOfHeros.AccountManagement.Keycloak` | Account-management implementation using the Keycloak Admin API | `Microsoft.Extensions.Http.Resilience` |
+| `ChronicleOfHeros.AccountManagement.Keycloak.Tests` | Account-management contract tests using real capability registration and scripted Keycloak HTTP responses | test only |
 | `ChronicleOfHeros.ServiceDefaults` | Shared host defaults: telemetry, health, service discovery, resilience | `Microsoft.Extensions.Http.Resilience`, `Microsoft.Extensions.ServiceDiscovery`, `OpenTelemetry.*` (exporter, hosting, ASP.NET Core, HTTP, runtime) |
 | `ChronicleOfHeros.AppHost.Tests` | Distributed-application and Playwright browser tests | test only |
 | `ChronicleOfHeros.Architecture.Tests` | ArchUnitNET, project-file, and doc-conformance rules | test only |
