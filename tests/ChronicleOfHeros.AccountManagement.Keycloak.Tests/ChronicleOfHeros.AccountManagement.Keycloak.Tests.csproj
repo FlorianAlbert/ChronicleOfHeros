@@ -1,17 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <IsPackable>false</IsPackable>
-    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
-    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
-    <PackageReference Include="xunit.v3.mtp-v2" />
-    <Using Include="Xunit" />
-  </ItemGroup>
-
   <ItemGroup>
     <ProjectReference Include="../../src/ChronicleOfHeros.AccountManagement.Contracts/ChronicleOfHeros.AccountManagement.Contracts.csproj" />
     <ProjectReference Include="../../src/ChronicleOfHeros.AccountManagement.Keycloak/ChronicleOfHeros.AccountManagement.Keycloak.csproj" />

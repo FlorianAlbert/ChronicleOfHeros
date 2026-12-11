@@ -314,6 +314,10 @@ architecture decision.
   browser-visible behavior with C# Playwright or an Aspire integration test
   rather than mocking a component's own services. Use xUnit v3 for .NET tests
   and `Aspire.Hosting.Testing` for distributed-application tests.
+- Test projects live under `tests/` and inherit the Microsoft.Testing.Platform
+  runner settings, xUnit v3, code coverage, and the global `Xunit` using from
+  `tests/Directory.Build.props`. Their project files declare only
+  project-specific packages and references.
 - Architecture tests are build-breaking and cover reference direction, internal
   layers, public surfaces, composition roots, and endpoint rules; review is
   still responsible for cohesion and single-responsibility judgment.
