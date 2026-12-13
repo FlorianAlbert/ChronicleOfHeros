@@ -1,0 +1,68 @@
+@inject IJSRuntime JS
+@inject ILogger<ModalDialog> Logger
+@implements IAsyncDisposable
+
+<dialog @ref="Dialog" class="@CssClass" aria-labelledby="@LabelledBy" aria-describedby="@DescribedBy" @onkeydown="OnKeyDownAsync">
+    @ChildContent
+</dialog>
+
+@code {
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    [Parameter]
+    public string? CssClass { get; set; }
+
+    [Parameter, EditorRequired]
+    public string LabelledBy { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? DescribedBy { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private ElementReference Dialog { get; set; }
+    private IJSObjectReference? Module { get; set; }
+    private bool DialogOpen { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (IsOpen == DialogOpen)
+        {
+            return;
+        }
+
+        try
+        {
+            Module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Shared/ModalDialog.razor.js");
+            await Module.InvokeVoidAsync("setOpen", Dialog, IsOpen);
+            DialogOpen = IsOpen;
+        }
+        catch (JSDisconnectedException exception)
+        {
+            Logger.LogWarning(exception, "The circuit disconnected while updating a modal dialog.");
+        }
+    }
+
+    private Task OnKeyDownAsync(KeyboardEventArgs args) =>
+        args.Key == "Escape" ? OnCancel.InvokeAsync() : Task.CompletedTask;
+
+    async ValueTask IAsyncDisposable.DisposeAsync()
+    {
+        if (Module is not null)
+        {
+            try
+            {
+                await Module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The circuit can disconnect before the module is released.
+            }
+        }
+    }
+}

@@ -5,19 +5,9 @@
   <data name="Loading" xml:space="preserve"><value>Benutzer werden geladen…</value></data>
   <data name="Retry" xml:space="preserve"><value>Erneut versuchen</value></data>
   <data name="Empty" xml:space="preserve"><value>Keine Benutzer gefunden.</value></data>
-  <data name="Enabled" xml:space="preserve"><value>Aktiviert</value></data>
-  <data name="Disabled" xml:space="preserve"><value>Deaktiviert</value></data>
-  <data name="SetupPending" xml:space="preserve"><value>Einrichtung bei der ersten Anmeldung ausstehend</value></data>
-  <data name="SetupCompleted" xml:space="preserve"><value>Einrichtung bei der ersten Anmeldung abgeschlossen</value></data>
-  <data name="Settings" xml:space="preserve"><value>Einstellungen für {0}</value></data>
-  <data name="Player" xml:space="preserve"><value>Spieler</value></data>
-  <data name="Operator" xml:space="preserve"><value>Operator</value></data>
-  <data name="SelfProtection" xml:space="preserve"><value>Du kannst dein eigenes Konto nicht deaktivieren oder löschen und deine eigene Operator-Rolle nicht entfernen.</value></data>
-  <data name="Save" xml:space="preserve"><value>Speichern</value></data>
   <data name="Delete" xml:space="preserve"><value>Löschen</value></data>
   <data name="DeleteConfirmation" xml:space="preserve"><value>{0} endgültig löschen? Dies kann nicht rückgängig gemacht werden.</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>Löschen bestätigen</value></data>
-  <data name="Cancel" xml:space="preserve"><value>Abbrechen</value></data>
   <data name="Saved" xml:space="preserve"><value>Die Benutzereinstellungen wurden gespeichert.</value></data>
   <data name="Deleted" xml:space="preserve"><value>Der Benutzer wurde gelöscht.</value></data>
   <data name="ListFailed" xml:space="preserve"><value>Die Benutzerliste konnte nicht geladen werden. Versuche es erneut.</value></data>
@@ -25,12 +15,12 @@
   <data name="NotFound" xml:space="preserve"><value>Der Benutzer existiert nicht mehr.</value></data>
   <data name="SelfProtected" xml:space="preserve"><value>Du kannst dein eigenes Konto nicht deaktivieren oder löschen und deine eigene Operator-Rolle nicht entfernen.</value></data>
   <data name="AccountCount" xml:space="preserve"><value>{0} Konten</value></data>
-  <data name="ColumnUser" xml:space="preserve"><value>Benutzer</value></data>
-  <data name="ColumnStatus" xml:space="preserve"><value>Status</value></data>
-  <data name="Roles" xml:space="preserve"><value>Rollen</value></data>
-  <data name="You" xml:space="preserve"><value>Du</value></data>
-  <data name="SetupPendingBadge" xml:space="preserve"><value>Einrichtung ausstehend</value></data>
-  <data name="AccountAccess" xml:space="preserve"><value>Kontozugang</value></data>
-  <data name="DangerZone" xml:space="preserve"><value>Gefahrenzone</value></data>
+  <data name="ResetPassword" xml:space="preserve"><value>Passwort zurücksetzen</value></data>
+  <data name="ResetConfirmation" xml:space="preserve"><value>Das Passwort für {0} zurücksetzen? Das aktuelle Passwort funktioniert danach nicht mehr. Du musst das neue vorläufige Passwort außerhalb dieser Anwendung übermitteln.</value></data>
+  <data name="ConfirmReset" xml:space="preserve"><value>Zurücksetzen bestätigen</value></data>
+  <data name="ResetCredentials" xml:space="preserve"><value>Einmalige Zugangsdaten nach dem Zurücksetzen</value></data>
+  <data name="PasswordReset" xml:space="preserve"><value>Das Passwort wurde zurückgesetzt.</value></data>
+  <data name="Done" xml:space="preserve"><value>Fertig</value></data>
+  <data name="ResetFailed" xml:space="preserve"><value>Das Zurücksetzen konnte nicht bestätigt werden. Das Passwort wurde möglicherweise geändert, aber es kann kein Passwort angezeigt werden. Fordere das Zurücksetzen erneut an und bestätige es, um ein nutzbares vorläufiges Passwort zu erhalten.</value></data>
   <data name="SelectUser" xml:space="preserve"><value>Wähle einen Benutzer aus, um Rollen und Zugang zu bearbeiten.</value></data>
 </root>

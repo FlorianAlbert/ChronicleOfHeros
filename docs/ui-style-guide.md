@@ -71,6 +71,8 @@ means "on".
 | `.card` (+ `.card-interactive`, `.selected`) | A separated list item. Interactive cards are buttons; the selected one gets an ink border and a red marker on the left. |
 | `.panel`, `.panel-section` | An editing or detail surface, with sections divided by soft lines. |
 | `.danger-zone` | A red-bordered area that holds destructive actions apart from Save. |
+| `.confirmation-dialog` | A native modal `dialog` for confirming a destructive action. Open with `showModal()` to make the background inert; focus Cancel initially and support Escape to cancel. |
+| `.user-name` | Display-font account name in cards and the account editor. |
 | `.notice` + `.notice-ok` / `.notice-error` | Result messages after an action. |
 | `.status-dot` + `.status-dot-on` / `.status-dot-off` | Compact on/off state. Always pair it with `.visually-hidden` text or a `title`. |
 | `.avatar` (+ `.avatar-off`) | Initial of a person or entity. |
@@ -86,6 +88,24 @@ means "on".
   it in a side `.panel`.
 - Show state compactly (dots, badges) instead of full sentences in list rows.
 - Disable controls the current user must not use and explain why in a `.hint`.
+
+## Reusable Razor components
+
+- `Components/Shared/ModalDialog` owns native modality and its JavaScript lifecycle.
+  Supply accessible label/description IDs, content, styling, open state, and a
+  cancellation callback.
+- `Components/Shared/ConfirmationDialog` composes the modal with a title,
+  description, and Cancel/confirm buttons. Supply localized action text and
+  callbacks; busy operations disable both actions and block Escape cancellation.
+  Accessibility IDs are unique per instance.
+- `Components/Shared/OneTimeCredentials` renders a success notice, username,
+  temporary password, and localized one-time delivery warnings. Callers retain
+  result lifetime and navigation ownership. Keep `data-one-time-credentials`
+  and `data-temporary-password` so history cleanup continues to protect secrets;
+  `data-credential-username` is the test hook for the username.
+- `Components/Accounts/UserList` and `UserAccountEditor` provide the account card
+  list and settings editor. They use shared visuals; their scoped CSS owns layout.
+  The page owns selection, drafts, authorization, and mutations.
 
 ## Scope
 

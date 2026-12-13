@@ -8,9 +8,10 @@ Account management is implemented by `ChronicleOfHeros.AccountManagement.Contrac
 and `ChronicleOfHeros.AccountManagement.Keycloak`. It exposes one `IUserAdministration`
 contract. `CreateAsync` performs Operator-mediated account creation, with independent Player/Operator roles
 and a temporary credential returned only after provisioning succeeds.
-`ListAsync`, `UpdateAsync`, and `DeleteAsync` administer
+`ListAsync`, `UpdateAsync`, `DeleteAsync`, and `ResetPasswordAsync` administer
 existing accounts, with enforced protection against an Operator disabling/deleting
-themselves or removing their own Operator role.
+themselves or removing their own Operator role. Password resets return a generated
+temporary credential only on success and require replacement at next sign-in.
 
 Web installs the capability through `AddKeycloakAccountManagement()`
 and invokes its contracts from the Operator-only InteractiveServer user list and

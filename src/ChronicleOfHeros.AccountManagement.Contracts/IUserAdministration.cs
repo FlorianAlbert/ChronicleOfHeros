@@ -27,4 +27,10 @@ public interface IUserAdministration
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The deletion outcome.</returns>
     Task<UserManagementStatus> DeleteAsync(string operatorId, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Resets an account's password to a temporary credential that must be replaced at next sign-in.</summary>
+    /// <param name="userId">The account identifier.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The reset outcome, with a temporary credential only on success.</returns>
+    Task<ResetPasswordResult> ResetPasswordAsync(string userId, CancellationToken cancellationToken = default);
 }

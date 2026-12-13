@@ -1,0 +1,44 @@
+@inject IStringLocalizer<ConfirmationDialog> Localizer
+
+<ModalDialog IsOpen="IsOpen" CssClass="confirmation-dialog" LabelledBy="@TitleId" DescribedBy="@DescriptionId" OnCancel="CancelAsync">
+    @if (IsOpen)
+    {
+        <h2 id="@TitleId" class="section-label">@Title</h2>
+        <p id="@DescriptionId">@Description</p>
+        <div class="button-row">
+            <button type="button" class="btn btn-secondary" autofocus disabled="@Busy" @onclick="CancelAsync">@Localizer["Cancel"]</button>
+            <button type="button" class="btn btn-danger" disabled="@(Busy || ConfirmDisabled)" @onclick="OnConfirm">@ConfirmText</button>
+        </div>
+    }
+</ModalDialog>
+
+@code {
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Description { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string ConfirmText { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public bool ConfirmDisabled { get; set; }
+
+    [Parameter]
+    public EventCallback OnConfirm { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private string TitleId { get; } = $"confirmation-title-{Guid.NewGuid():N}";
+    private string DescriptionId { get; } = $"confirmation-description-{Guid.NewGuid():N}";
+
+    private Task CancelAsync() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
+}

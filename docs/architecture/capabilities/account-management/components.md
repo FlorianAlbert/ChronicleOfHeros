@@ -32,6 +32,7 @@ classDiagram
         +ListAsync() UserListResult
         +UpdateAsync(string, UpdateUserRequest) UserManagementStatus
         +DeleteAsync(string, string) UserManagementStatus
+        +ResetPasswordAsync(string) ResetPasswordResult
     }
     class UserAdministration {
         <<service>>
@@ -42,6 +43,7 @@ classDiagram
         +ListAsync() UserListResult
         +UpdateAsync(UpdateUserRequest) UserManagementStatus
         +DeleteAsync(string) UserManagementStatus
+        +ResetPasswordAsync(string) ResetPasswordResult
     }
     class NewAccount {
         <<rule>>
@@ -108,7 +110,7 @@ this uncertainty instead of claiming the account was created.
 
 Registration validates `KeycloakAdministration:ClientSecret` at startup. Only the registration class `KeycloakAccountManagementExtensions`, with its
 parameterless `AddKeycloakAccountManagement()`, is a public implementation type.
-Password resets and credential recovery are not implemented.
+Password resets use the same registration and administration client.
 
 ## Administration flow
 
@@ -134,7 +136,7 @@ sequenceDiagram
 Listing reads every Keycloak user page in batches of 100, excludes service accounts,
 loads Player/Operator realm-role mappings, and sorts usernames case-insensitively.
 `UserSummary.SetupPending` reflects nonempty Keycloak `requiredActions`; the UI
-labels this first-sign-in setup, not proof of a historical login. Login events
+labels this sign-in setup, including after password reset, not proof of a historical login. Login events
 are not retained and no persistent last-login/activity information is exposed.
 
 Updates independently add or remove the two application roles, preserving unrelated
@@ -148,3 +150,37 @@ and provider failure. Failed list results contain no partial list. Mutations are
 not retried or rolled back; errors explicitly report that some settings may have
 applied, and Web reloads the provider state. All administration uses the existing
 server-side confidential client and credential-free failure logging.
+
+## Password reset flow
+
+```mermaid
+sequenceDiagram
+    participant Operator
+    participant Web as Users InteractiveServer page
+    participant Administration as UserAdministration
+    participant Provider as KeycloakAccountAdministration
+    participant Keycloak
+    Operator->>Web: Request reset, then confirm the named account
+    Web->>Web: Check Operator authorization
+    Web->>Administration: ResetPasswordAsync(userId)
+    Administration->>Provider: ResetPasswordAsync(userId)
+    Provider->>Keycloak: Client-credentials token and read account username
+    Provider->>Keycloak: PUT user reset-password with temporary credential
+    Keycloak-->>Provider: Outcome
+    Provider-->>Web: Outcome; username and password only on success
+    Web-->>Operator: One-time credential display for external delivery
+```
+
+Resets generate passwords with the same 128-bit cryptographic randomness as
+creation. Keycloak's temporary credential sets `UPDATE_PASSWORD` without replacing
+other required actions, profile, roles, or enabled status. Operators may reset
+their own password; existing sessions are not revoked.
+
+`ResetPasswordResult` distinguishes success, a missing account, and provider
+failure using `UserManagementStatus`; its string representation omits credentials.
+The operation is not retried. A failed or lost response discloses no credential,
+even if Keycloak applied the reset. Web explains this uncertainty and requires a
+fresh request and confirmation for another reset. Success replaces the settings
+panel with the live credential result; Done performs full navigation to reload
+the list without retaining the password. Browser-history protections also cover
+the user-list page.

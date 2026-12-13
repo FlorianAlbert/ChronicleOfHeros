@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="ColumnUser" xml:space="preserve"><value>User</value></data>
+  <data name="ColumnStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="Roles" xml:space="preserve"><value>Roles</value></data>
+  <data name="You" xml:space="preserve"><value>You</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="SetupPendingBadge" xml:space="preserve"><value>Setup pending</value></data>
+  <data name="Operator" xml:space="preserve"><value>Operator</value></data>
+  <data name="Player" xml:space="preserve"><value>Player</value></data>
+</root>

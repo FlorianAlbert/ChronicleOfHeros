@@ -14,17 +14,8 @@
         <h1>@Localizer["Title"]</h1>
         @if (Result?.Status == CreateUserStatus.Created)
         {
-            <section data-one-time-credentials aria-label="@Localizer["Credentials"]">
-                <p role="status">@Localizer["Created"]</p>
-                <p>@Localizer["OneTimeWarning"]</p>
-                <dl>
-                    <dt>@Localizer["Username"]</dt>
-                    <dd data-created-username>@Result.Username</dd>
-                    <dt>@Localizer["TemporaryPassword"]</dt>
-                    <dd><code data-temporary-password>@Result.TemporaryPassword</code></dd>
-                </dl>
-                <p>@Localizer["PasswordChange"]</p>
-            </section>
+            <OneTimeCredentials Heading="@Localizer["Credentials"]" SuccessMessage="@Localizer["Created"]"
+                                Username="@Result.Username" TemporaryPassword="@Result.TemporaryPassword" />
             <a href="/users" data-enhance-nav="false">@Localizer["Done"]</a>
         }
         else

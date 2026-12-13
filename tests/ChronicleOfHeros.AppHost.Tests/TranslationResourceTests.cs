@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Xml.Linq;
 
+using ChronicleOfHeros.Web.Components.Accounts;
+using ChronicleOfHeros.Web.Components.Shared;
 using ChronicleOfHeros.Web.Localization;
 using ChronicleOfHeros.Web.Services.Localization;
 
@@ -79,6 +81,30 @@ public sealed class TranslationResourceTests
         Assert.False(localizer["English"].ResourceNotFound);
         Assert.Equal("Deutsch", localizer["German"].Value);
         Assert.False(localizer["German"].ResourceNotFound);
+    }
+
+    /// <summary>Verifies that extracted account and dialog text resolves from its new owning components.</summary>
+    /// <param name="culture">The active display culture.</param>
+    /// <param name="roles">The localized roles heading.</param>
+    /// <param name="save">The localized save action.</param>
+    /// <param name="cancel">The localized cancel action.</param>
+    /// <param name="password">The localized temporary-password label.</param>
+    [Theory]
+    [InlineData("en-US", "Roles", "Save", "Cancel", "Temporary password")]
+    [InlineData("de-DE", "Rollen", "Speichern", "Abbrechen", "Vorläufiges Passwort")]
+    public void Extracted_account_components_resolve_their_owned_resources(
+        string culture, string roles, string save, string cancel, string password)
+    {
+        using CultureScope cultureScope = new(culture);
+        using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
+        MissingTranslationDiagnosticStringLocalizerFactory localizerFactory = new(
+            Options.Create(new LocalizationOptions()),
+            loggerFactory);
+
+        Assert.Equal(roles, localizerFactory.Create(typeof(UserList))["Roles"].Value);
+        Assert.Equal(save, localizerFactory.Create(typeof(UserAccountEditor))["Save"].Value);
+        Assert.Equal(cancel, localizerFactory.Create(typeof(ConfirmationDialog))["Cancel"].Value);
+        Assert.Equal(password, localizerFactory.Create(typeof(OneTimeCredentials))["TemporaryPassword"].Value);
     }
 
     /// <summary>

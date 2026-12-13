@@ -10,9 +10,6 @@
   <data name="Create" xml:space="preserve"><value>Benutzer erstellen</value></data>
   <data name="Credentials" xml:space="preserve"><value>Zugangsdaten des neuen Benutzers</value></data>
   <data name="Created" xml:space="preserve"><value>Der Benutzer wurde erstellt.</value></data>
-  <data name="TemporaryPassword" xml:space="preserve"><value>Vorläufiges Passwort</value></data>
-  <data name="OneTimeWarning" xml:space="preserve"><value>Dieses Passwort wird nur einmal angezeigt. Notiere es jetzt und gib dem Benutzer den Benutzernamen und das Passwort außerhalb dieser Anwendung.</value></data>
-  <data name="PasswordChange" xml:space="preserve"><value>Der Benutzer muss dieses Passwort bei der ersten Anmeldung ändern.</value></data>
   <data name="Done" xml:space="preserve"><value>Fertig</value></data>
   <data name="InvalidInput" xml:space="preserve"><value>Prüfe die Kontodaten. Der Benutzername muss 3 bis 255 Zeichen ohne Leerzeichen oder unzulässige Zeichen enthalten; Namen dürfen bis zu 255 Zeichen enthalten.</value></data>
   <data name="UsernameExists" xml:space="preserve"><value>Dieser Benutzername ist bereits vergeben. Wähle einen anderen Benutzernamen.</value></data>

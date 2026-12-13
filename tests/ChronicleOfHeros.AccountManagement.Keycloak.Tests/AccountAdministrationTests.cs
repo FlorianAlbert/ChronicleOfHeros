@@ -168,6 +168,94 @@ public sealed class AccountAdministrationTests
         Assert.Equal(UserManagementStatus.Failed, delete ? await DeleteAsync(keycloak) : await UpdateAsync(keycloak));
     }
 
+    /// <summary>A reset sets only a temporary credential and discloses it after success.</summary>
+    [Fact]
+    public async Task ResetsPasswordWithOneTimeTemporaryCredential()
+    {
+        using KeycloakScenario keycloak = new();
+        keycloak.ExpectToken();
+        keycloak.Expect(HttpMethod.Get, UserPath, HttpStatusCode.OK, json: new { username = "target-user" });
+        string? submittedPassword = null;
+        keycloak.Expect(HttpMethod.Put, $"{UserPath}/reset-password", HttpStatusCode.NoContent, body =>
+        {
+            using JsonDocument json = JsonDocument.Parse(body);
+            JsonElement credential = json.RootElement;
+            Assert.Equal(3, credential.EnumerateObject().Count());
+            Assert.Equal("password", credential.GetProperty("type").GetString());
+            Assert.True(credential.GetProperty("temporary").GetBoolean());
+            submittedPassword = credential.GetProperty("value").GetString();
+            Assert.Matches("^[0-9A-F]{32}$", submittedPassword);
+        });
+
+        ResetPasswordResult result = await ResetPasswordAsync(keycloak);
+
+        Assert.Equal(new(UserManagementStatus.Succeeded, "target-user", submittedPassword), result);
+        Assert.DoesNotContain(submittedPassword!, result.ToString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>Reset failures never disclose a generated credential or retry the mutation.</summary>
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound, UserManagementStatus.NotFound)]
+    [InlineData(HttpStatusCode.BadRequest, UserManagementStatus.Failed)]
+    [InlineData(HttpStatusCode.Forbidden, UserManagementStatus.Failed)]
+    [InlineData(HttpStatusCode.InternalServerError, UserManagementStatus.Failed)]
+    public async Task ResetFailureDisclosesNoCredential(HttpStatusCode status, UserManagementStatus expected)
+    {
+        using KeycloakScenario keycloak = new();
+        keycloak.ExpectToken();
+        keycloak.Expect(HttpMethod.Get, UserPath, HttpStatusCode.OK, json: new { username = "target-user" });
+        keycloak.Expect(HttpMethod.Put, $"{UserPath}/reset-password", status);
+
+        Assert.Equal(new(expected), await ResetPasswordAsync(keycloak));
+    }
+
+    /// <summary>A missing or malformed account cannot be reset; authentication failures are not missing users.</summary>
+    [Theory]
+    [InlineData("missing", UserManagementStatus.NotFound)]
+    [InlineData("malformed", UserManagementStatus.Failed)]
+    [InlineData("authentication", UserManagementStatus.Failed)]
+    public async Task ResetRequiresAuthenticatedExistingAccount(string failure, UserManagementStatus expected)
+    {
+        using KeycloakScenario keycloak = new();
+        if (failure == "authentication")
+        {
+            keycloak.Expect(HttpMethod.Post, TokenPath, HttpStatusCode.NotFound);
+        }
+        else
+        {
+            keycloak.ExpectToken();
+            keycloak.Expect(HttpMethod.Get, UserPath,
+                failure == "missing" ? HttpStatusCode.NotFound : HttpStatusCode.OK, json: new { enabled = true });
+        }
+
+        Assert.Equal(new(expected), await ResetPasswordAsync(keycloak));
+    }
+
+    /// <summary>A lost reset response or cancellation discloses nothing and is never automatically retried.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LostResetResponseDisclosesNoCredential(bool cancelled)
+    {
+        using KeycloakScenario keycloak = new();
+        keycloak.ExpectToken();
+        keycloak.Expect(HttpMethod.Get, UserPath, HttpStatusCode.OK, json: new { username = "target-user" });
+        keycloak.Expect(HttpMethod.Put, $"{UserPath}/reset-password", HttpStatusCode.NoContent, _ =>
+        {
+            if (cancelled)
+            {
+                throw new OperationCanceledException();
+            }
+
+            throw new HttpRequestException("Response lost after the reset was sent.");
+        });
+
+        Assert.Equal(new(UserManagementStatus.Failed), await ResetPasswordAsync(keycloak));
+    }
+
+    private static Task<ResetPasswordResult> ResetPasswordAsync(KeycloakScenario keycloak) => keycloak.RunAsync(users =>
+        users.ResetPasswordAsync("target", TestContext.Current.CancellationToken));
+
     private static Task<UserManagementStatus> UpdateAsync(KeycloakScenario keycloak) => keycloak.RunAsync(users =>
         users.UpdateAsync("operator", new("target", false, true, false), TestContext.Current.CancellationToken));
 

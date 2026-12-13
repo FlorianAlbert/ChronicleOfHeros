@@ -20,9 +20,9 @@ and last names and independently selected roles. Email is not needed.
 
 ## Temporary credential
 
-An automatically generated initial password disclosed only to the creating
-Operator in the creation result. The Operator delivers it with the username
-outside the application; the new user must replace it at first sign-in.
+An automatically generated password disclosed once to the Operator after account
+creation or password reset. The Operator delivers it with the username outside
+the application; the user must replace it before their next sign-in completes.
 
 ## Display language
 

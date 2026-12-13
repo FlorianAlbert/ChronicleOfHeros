@@ -37,7 +37,7 @@ The AppHost's `api` service-discovery reference remains unused
 | Route | Kind | Behavior |
 |---|---|---|
 | `/`, `/error`, `/not-found` | Razor pages | Static server-side rendering |
-| `GET /users` | `Users` Razor page | Operator-only InteractiveServer account card list with a side panel for the selected account; checks authorization before listing and every mutation, calls `IUserAdministration`, and reloads settings after updates/deletion |
+| `GET /users` | `Users` Razor page | Operator-only InteractiveServer account card list with a side panel for the selected account; checks authorization before listing and every mutation, calls `IUserAdministration`, reloads settings after updates/deletion, and displays one-time credentials after confirmed password resets |
 | `GET /users/create` | `CreateUser` Razor page | Operator-only InteractiveServer form; each interactive submission validates input and authorization, invokes `IUserAdministration.CreateAsync`, and renders localized errors or one-time credentials without redirecting secrets |
 | `/access-denied` | `AccessDenied` Razor page | Localized permission-denied page |
 | `POST /display-language` | `DisplayLanguageEndpoint` adapter | Binds `locale` and `returnUrl` from the form, so a request failing the automatic CSRF check is rejected with 400; stores the chosen culture in a cookie when supported, redirects (302) to a validated local return path ([../cross-cutting/localization.md](../cross-cutting/localization.md)) |
@@ -105,6 +105,12 @@ flowchart TD
     MainLayout --> Pages["Pages: Home /, Error /error, NotFound /not-found"]
     MainLayout --> CreateUser["Pages/CreateUser.razor<br/>Operator-only InteractiveServer form"]
     MainLayout --> Users["Pages/Users.razor<br/>Operator-only InteractiveServer user list"]
+    Users --> UserList["Accounts/UserList.razor<br/>Account cards and selection"]
+    Users --> UserEditor["Accounts/UserAccountEditor.razor<br/>Roles and account-access draft"]
+    Users --> Confirmation["Shared/ConfirmationDialog.razor<br/>Localized confirmation actions"]
+    Confirmation --> Modal["Shared/ModalDialog.razor<br/>Native modal lifecycle and Escape"]
+    Users --> Credentials["Shared/OneTimeCredentials.razor<br/>One-time credential display"]
+    CreateUser --> Credentials
     MainLayout --> AccessDenied["Pages/AccessDenied.razor"]
     Pages -.->|"SectionContent"| NavMenu
 ```
@@ -122,19 +128,44 @@ flowchart TD
   Submission is disabled until the component is interactive and while creation
   is pending; the handler also rejects duplicate submissions. Names are optional
   during creation; no email field exists. Its live result replaces the form with
-  one-time credentials, never embedded in prerendered HTML. The initial response
+  one-time credentials through the shared `OneTimeCredentials`, never embedded in
+  prerendered HTML. The initial response
   is non-cacheable. **Done** returns to the user list through full navigation;
   the form also provides a back-to-list link.
-  `one-time-credentials.js` removes the credential panel on `pagehide` and reloads
-  creation pages restored from the back/forward cache.
+  `one-time-credentials.js` empties `[data-one-time-credentials]` panels on
+  `pagehide` and reloads any page restored from the back/forward cache that still
+  contains such a panel.
 - `Users` loads accounts after becoming interactive, with a non-cacheable initial
-  response. Each account card shows username, roles, an enabled status dot, and a
-  badge while Keycloak first-sign-in setup is pending. Selecting a card opens a
+  response. It owns authorization, loading, selection, per-account `UserEditModel`
+  drafts, confirmations, serialized mutations, and operation results.
+  `UserList` renders account cards and raises selection callbacks.
+  `UserAccountEditor` edits an `UpdateUserRequest` draft through two-way binding
+  and raises save, reset, and delete callbacks without calling the capability.
+  Each account card shows username, roles, an enabled status dot, and a
+  badge while Keycloak sign-in setup is pending, including after password reset. Selecting a card opens a
   side panel that edits Player, Operator, and enabled status through **Save**, and
-  offers confirmed **Delete** in a danger zone.
+  offers confirmed **Reset password** and **Delete** in a danger zone.
+  Password-reset confirmation names the selected account. Success replaces its
+  settings panel with a one-time username and temporary password for external
+  delivery, never prerendered or stored in browser storage. **Done** performs full
+  navigation to `/users`; reload and history navigation do not redisplay it.
+  Account selection is disabled while a reset result is displayed.
   Self-disable, self-delete, and own Operator-role removal are disabled in the UI
   and rejected by the capability using the authenticated subject. Operations are
   serialized while pending; failures are localized and settings reload after
   mutations. Failed listing offers **Retry**, not an empty success-shaped list.
+- `ConfirmationDialog` takes the caller's localized title, description, confirm
+  text, and callbacks, owns its Cancel resources, and blocks cancellation while
+  busy. It gives each instance unique accessibility IDs and composes
+  `ModalDialog`, which owns the collocated JavaScript module, `showModal()`/`close()`,
+  Escape callbacks, and module disposal. Native modality keeps background controls
+  inert, initially focuses Cancel, and restores focus to the trigger after closing.
+  `OneTimeCredentials` owns the credential labels and warnings; its caller supplies
+  the heading, success message, username, and temporary password. The page retains
+  ownership of the result and full-navigation Done action; `one-time-credentials.js`
+  protects every rendered credential panel on history navigation.
 - `Home` is a static landing page with a hard-coded example character record; its navigation links are in-page anchors. It contributes no navigation actions.
-- Every page and layout component injects `IStringLocalizer<Self>` and owns a neutral (English) `.resx` and a `.de-DE.resx` beside it; the selector also uses `SharedResources` for language names.
+- Every component rendering application-owned text injects `IStringLocalizer<Self>`
+  and owns a neutral (English) `.resx` and a `.de-DE.resx` beside it; text-free
+  `ModalDialog` renders caller-supplied content. The selector also uses
+  `SharedResources` for language names.

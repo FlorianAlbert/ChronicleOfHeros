@@ -45,23 +45,35 @@ The initial SSR response uses `Cache-Control: no-store` and `Pragma: no-cache`.
 Creation runs interactively on the server, checking Operator authorization on each
 submission and returning credentials only to that component's live result.
 Credentials are absent from prerendered HTML, URLs, cookies, browser storage, and logs.
-**Done** uses full navigation, and a `pagehide` handler removes the credential panel
-before browser-history restoration. Restoring the creation page from the back/forward
-cache reloads it, creating a fresh component rather than restoring credential state.
+**Done** uses full navigation. On `pagehide`, the credential panel is emptied so
+the secrets leave the DOM before browser-history restoration; the empty panel
+remains as a marker. When a page with that marker is restored from the
+back/forward cache, it reloads, creating a fresh component rather than restoring
+credential state.
 The Operator records and delivers the credentials outside the application. Keycloak
 stores the password credential and requires `UPDATE_PASSWORD` at first sign-in.
 
 ## Account administration
 
 The Operator-only `/users` list is the account-management navigation entry point.
-Listing, role/status edits, and deletion use the same server-held administration
+Listing, role/status edits, deletion, and password resets use the same server-held administration
 client as creation. Each interactive operation checks the Operator policy.
 Web obtains the actor ID from the authenticated `sub` claim, never from editable
 form data. The capability rejects attempts to disable/delete that account or
 remove its Operator role; the corresponding UI controls are also disabled.
-The Operator's own Player role remains editable. Deletion requires confirmation.
+The Operator's own Player role remains editable. Deletion and password reset
+require confirmation naming the account.
 
-The list's first-sign-in setup label reflects Keycloak required actions rather
+Password reset generates a fresh temporary password using the same cryptographic
+randomness as creation and discloses it only after Keycloak confirms success.
+The live result has the same no-cache, no-storage, credential-free logging, and
+history protections as creation; Done fully reloads `/users`. Failure returns no
+password and explicitly warns that the reset may have applied. No automatic retry
+is made. Operators can reset their own password. Keycloak requires replacement
+before the next sign-in completes, preserving other required actions and account
+settings. Reset does not revoke existing Keycloak sessions or Web cookies.
+
+The list's sign-in setup label reflects Keycloak required actions rather
 than historical login evidence. No login tracking or session redesign is added.
 Role/status edits affect Keycloak settings; existing Web cookie principals are
 not refreshed or revoked by these operations.

@@ -48,7 +48,7 @@ internal sealed partial class KeycloakAccountAdministration(
                 roles.Add(roleDocument.RootElement.Clone());
             }
 
-            string password = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+            string password = GenerateTemporaryPassword();
             operation = "create disabled account";
             using HttpResponseMessage createResponse = await client.PostAsJsonAsync($"{AdminPath}/users", new
             {
@@ -264,6 +264,43 @@ internal sealed partial class KeycloakAccountAdministration(
             return UserManagementStatus.Failed;
         }
     }
+
+    public async Task<ResetPasswordResult> ResetPasswordAsync(string userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await AuthenticateAsync(cancellationToken).ConfigureAwait(false);
+            string userPath = $"{AdminPath}/users/{Uri.EscapeDataString(userId)}";
+            using HttpResponseMessage userResponse = await client.GetAsync(
+                new Uri(userPath, UriKind.Relative), cancellationToken).ConfigureAwait(false);
+            if (userResponse.StatusCode == HttpStatusCode.NotFound)
+            {
+                return new(UserManagementStatus.NotFound);
+            }
+
+            _ = userResponse.EnsureSuccessStatusCode();
+            using JsonDocument user = await ReadJsonAsync(userResponse, cancellationToken).ConfigureAwait(false);
+            string username = ReadRequiredString(user.RootElement, "username");
+            string password = GenerateTemporaryPassword();
+            using HttpResponseMessage response = await client.PutAsJsonAsync(
+                $"{userPath}/reset-password", new { type = "password", value = password, temporary = true },
+                cancellationToken).ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return new(UserManagementStatus.NotFound);
+            }
+
+            _ = response.EnsureSuccessStatusCode();
+            return new(UserManagementStatus.Succeeded, username, password);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            LogAdministrationFailure(logger, "reset password", exception.GetType().Name);
+            return new(UserManagementStatus.Failed);
+        }
+    }
+
+    private static string GenerateTemporaryPassword() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
 
     private Task<HttpResponseMessage> GetRolesResponseAsync(string userId, CancellationToken cancellationToken)
         => client.GetAsync(

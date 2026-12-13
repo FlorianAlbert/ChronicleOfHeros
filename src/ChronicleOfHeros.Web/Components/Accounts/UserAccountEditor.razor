@@ -1,0 +1,69 @@
+@using ChronicleOfHeros.AccountManagement.Contracts
+@inject IStringLocalizer<UserAccountEditor> Localizer
+
+<fieldset disabled="@Busy">
+    <legend class="visually-hidden">@Localizer["Settings", User.Username]</legend>
+    <header class="user-panel-head">
+        <span class="avatar @(User.Enabled ? "" : "avatar-off")" aria-hidden="true">@User.Username[..1].ToUpperInvariant()</span>
+        <div>
+            <strong class="user-name">@User.Username</strong>
+            <div>
+                <span class="status-dot @(User.Enabled ? "status-dot-on" : "status-dot-off")"></span>
+                <small>@Localizer[User.Enabled ? "Enabled" : "Disabled"] · @Localizer[User.SetupPending ? "SetupPending" : "SetupCompleted"]</small>
+            </div>
+        </div>
+    </header>
+    <section class="panel-section">
+        <h2 class="section-label">@Localizer["Roles"]</h2>
+        <div class="chip-group">
+            <label class="chip"><input type="checkbox" @bind:get="Draft.Player" @bind:set="value => DraftChanged.InvokeAsync(Draft with { Player = value })" /> @Localizer["Player"]</label>
+            <label class="chip"><input type="checkbox" @bind:get="Draft.Operator" @bind:set="value => DraftChanged.InvokeAsync(Draft with { Operator = value })" disabled="@IsSelf" /> @Localizer["Operator"]</label>
+        </div>
+    </section>
+    <section class="panel-section">
+        <h2 class="section-label">@Localizer["AccountAccess"]</h2>
+        <label class="switch">
+            <input type="checkbox" role="switch" @bind:get="Draft.Enabled" @bind:set="value => DraftChanged.InvokeAsync(Draft with { Enabled = value })" disabled="@IsSelf" />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span>@Localizer[Draft.Enabled ? "Enabled" : "Disabled"]</span>
+        </label>
+    </section>
+    @if (IsSelf)
+    {
+        <p class="hint">@Localizer["SelfProtection"]</p>
+    }
+    <div class="user-save">
+        <button type="button" class="btn btn-primary btn-block" @onclick="OnSave">@Localizer["Save"]</button>
+    </div>
+    <section class="danger-zone">
+        <h2 class="section-label">@Localizer["DangerZone"]</h2>
+        <button type="button" class="btn btn-danger-outline" @onclick="OnResetPassword">@Localizer["ResetPassword"]</button>
+        <button type="button" class="btn btn-danger-outline" disabled="@IsSelf" @onclick="OnDelete">@Localizer["Delete"]</button>
+    </section>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired]
+    public UserSummary User { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public UpdateUserRequest Draft { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback<UpdateUserRequest> DraftChanged { get; set; }
+
+    [Parameter]
+    public bool IsSelf { get; set; }
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback OnSave { get; set; }
+
+    [Parameter]
+    public EventCallback OnResetPassword { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+}

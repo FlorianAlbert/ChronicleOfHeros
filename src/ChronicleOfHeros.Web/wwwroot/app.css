@@ -254,6 +254,24 @@ h1:focus {
     padding: .9rem 0;
 }
 
+.confirmation-dialog {
+    background: var(--paper);
+    border: 1px solid var(--accent-line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-raised);
+    box-sizing: border-box;
+    color: var(--ink);
+    font: 1rem/1.5 var(--font-body);
+    max-height: calc(100dvh - 2rem);
+    padding: 1.25rem;
+    width: min(30rem, calc(100% - 2rem));
+}
+
+.confirmation-dialog::backdrop {
+    background: var(--ink);
+    opacity: .45;
+}
+
 .danger-zone {
     background: var(--accent-faint);
     border: 1px solid var(--accent-line);
@@ -319,6 +337,16 @@ h1:focus {
     background: var(--off-soft);
     border-color: var(--line);
     color: var(--off);
+}
+
+.user-name {
+    font: 1.05rem var(--font-display);
+}
+
+.user-row.is-off .user-name,
+.user-panel-head small,
+.user-empty {
+    color: var(--muted);
 }
 
 .badge {

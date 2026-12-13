@@ -4,11 +4,14 @@ Status: Accepted
 
 Keycloak owns username/password accounts and authentication. Operators use the
 account-management capability to list and create accounts, change their roles
-and enabled status, and delete them. Operators cannot disable or delete their
-own account or remove their own Operator role. Player and Operator are independent
-optional roles. Creation generates a temporary credential for
-out-of-application delivery, disclosed only in the creation result; Keycloak
-requires password replacement before sign-in completes. Sign-in uses the username.
+and enabled status, delete them, and reset their passwords. Operators cannot
+disable or delete their own account or remove their own Operator role.
+Player and Operator are independent
+optional roles. Creation and confirmed password resets generate a temporary
+credential for out-of-application delivery, disclosed only in the live operation
+result; Keycloak requires password replacement before the next sign-in completes.
+Operators may reset their own password. Resets preserve account settings and other
+required actions and do not revoke existing sessions. Sign-in uses the username.
 Email is not collected in user-facing flows or shared with Web; Keycloak retains
 the built-in attribute for realm administrators only.
 Names are optional during creation; Keycloak's user-profile requirements prompt
@@ -32,5 +35,5 @@ The API validates Keycloak bearer tokens. Web establishes its cookie session
 through OpenID Connect as described in ADR 0004.
 
 This replaces the previous ASP.NET Core Identity/custom JWT decision. Password
-resets and credential recovery are not implemented by the capability. Rate
-limiting, production deployment, and session redesign are outside this decision.
+recovery by email is not implemented by the capability. Rate limiting, production
+deployment, and session redesign are outside this decision.
