@@ -161,7 +161,8 @@ flowchart TD
   parameter dictionary and selects its frame CSS class before calling the
   manager. Each
   interactive page that opens dialogs (`Users` and `CreateUser`) mounts its own
-  `ModalDialogHost`. The host is intentionally not in static `App` or
+  `ModalDialogHost` at the top level of its markup, outside page elements, so
+  page-scoped styles do not reach dialogs. The host is intentionally not in static `App` or
   `MainLayout` (ADR 0003), so it lives and is disposed with its page. It
   renders the active concrete `ModalDialog<TResult>`
   through Blazor's dynamic component renderer, and cancels any pending request

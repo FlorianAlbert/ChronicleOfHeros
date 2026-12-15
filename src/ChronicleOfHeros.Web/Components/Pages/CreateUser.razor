@@ -9,6 +9,8 @@
 @inject NavigationManager Navigation
 @inject ModalDialogManager ModalDialogs
 
+<ModalDialogHost />
+
 <PageTitle>@Localizer["Title"]</PageTitle>
 <div class="account-creation-page">
     <div class="account-creation">
@@ -39,7 +41,6 @@
             </div>
             <button type="submit" disabled="@(!Ready || Submitting)">@Localizer["Create"]</button>
         </EditForm>
-        <ModalDialogHost />
     </div>
 </div>
 

@@ -9,6 +9,8 @@
 @inject NavigationManager Navigation
 @inject ModalDialogManager ModalDialogs
 
+<ModalDialogHost />
+
 <PageTitle>@Localizer["Title"]</PageTitle>
 <div class="page account-management-page">
     <div class="users-layout">
@@ -64,7 +66,6 @@
             {
                 <p class="user-empty">@Localizer["SelectUser"]</p>
             }
-            <ModalDialogHost />
         </aside>
     </div>
 </div>

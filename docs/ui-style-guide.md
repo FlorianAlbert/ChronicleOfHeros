@@ -95,7 +95,11 @@ means "on".
 
 - Modal dialogs are opened from C#, never declared in markup at the call site:
   1. The page (or other interactive root) that opens dialogs places exactly one
-     `<ModalDialogHost />` inside its own interactive markup. `App.razor` and
+     `<ModalDialogHost />` at the top level of its own interactive markup, outside
+     every element and child component content. Nested hosts let page styles
+     leak into dialogs: descendants inherit page custom-property overrides such
+     as `--paper`, and page `::deep` rules compile to `[b-…] descendant` selectors
+     that reach dialog content. `App.razor` and
      `MainLayout` render statically (ADR 0003), so a host there would not be
      interactive. Making it interactive there would open a circuit on every page.
      The host belongs to the page: disposing the page cancels its pending dialog.
