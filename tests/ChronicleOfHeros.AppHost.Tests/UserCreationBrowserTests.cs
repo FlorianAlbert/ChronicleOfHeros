@@ -235,6 +235,9 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
         await Assertions.Expect(panel.GetByRole(AriaRole.Switch)).ToBeDisabledAsync().ConfigureAwait(false);
         await Assertions.Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }))
             .ToBeDisabledAsync().ConfigureAwait(false);
+        await Assertions.Expect(panel)
+            .ToContainTextAsync("You cannot disable or delete your own account or remove your own Operator role.")
+            .ConfigureAwait(false);
 
         foreach (ILocator checkbox in new[] { panel.GetByRole(AriaRole.Checkbox, new() { Name = "Operator", Exact = true }), panel.GetByRole(AriaRole.Switch) })
         {
@@ -253,13 +256,6 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
         await Assertions.Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }))
             .ToBeEnabledAsync().ConfigureAwait(false);
 
-        ILocator delete = panel.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true });
-        await delete.EvaluateAsync("element => element.disabled = false").ConfigureAwait(false);
-        await delete.ClickAsync().ConfigureAwait(false);
-        ILocator confirm = panel.GetByRole(AriaRole.Button, new() { Name = "Confirm deletion", Exact = true });
-        await confirm.EvaluateAsync("element => element.disabled = false").ConfigureAwait(false);
-        await confirm.ClickAsync().ConfigureAwait(false);
-        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("your own account").ConfigureAwait(false);
         using JsonDocument account = JsonDocument.Parse(await admin.GetStringAsync(new Uri(
             $"/admin/realms/chronicleofheroes/users/{id}", UriKind.Relative)).ConfigureAwait(false));
         Assert.True(account.RootElement.GetProperty("enabled").GetBoolean());
@@ -281,7 +277,7 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
         await VerifyConfirmationModalAsync(page, panel, "Reset password", "Delete", $"Reset the password for {username}?").ConfigureAwait(false);
         await VerifyModalHostDisposalAsync(page, origin, panel).ConfigureAwait(false);
         await Assertions.Expect(page.Locator("[data-temporary-password]")).ToHaveCountAsync(0).ConfigureAwait(false);
-        await Assertions.Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Confirm password reset", Exact = true }))
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Confirm password reset", Exact = true }))
             .ToHaveCountAsync(0).ConfigureAwait(false);
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Sign out", Exact = true }).ClickAsync().ConfigureAwait(false);
@@ -292,16 +288,16 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
         await page.GetByRole(AriaRole.Link, new() { Name = "Users", Exact = true }).ClickAsync().ConfigureAwait(false);
         await row.GetByRole(AriaRole.Button).ClickAsync().ConfigureAwait(false);
 
-        string firstPassword = await ConfirmPasswordResetAsync(panel).ConfigureAwait(false);
+        string firstPassword = await ConfirmPasswordResetAsync(page, panel).ConfigureAwait(false);
         foreach (int width in ViewportWidths)
         {
             await page.SetViewportSizeAsync(width, 900).ConfigureAwait(false);
-            Assert.True(await panel.Locator("[data-temporary-password]").EvaluateAsync<bool>(
+            Assert.True(await page.Locator("[data-temporary-password]").EvaluateAsync<bool>(
                 "element => { const rect = element.getBoundingClientRect(); return rect.left >= 0 && rect.right <= window.innerWidth; }")
                 .ConfigureAwait(false), $"The reset credential overflows at {width}px.");
         }
         await Assertions.Expect(row.GetByRole(AriaRole.Button)).ToBeDisabledAsync().ConfigureAwait(false);
-        ILocator credentialDialog = panel.GetByRole(AriaRole.Dialog, new() { Name = "One-time password reset credentials", Exact = true });
+        ILocator credentialDialog = page.GetByRole(AriaRole.Dialog, new() { Name = "One-time password reset credentials", Exact = true });
         await Assertions.Expect(credentialDialog.GetByRole(AriaRole.Button, new() { Name = "Done", Exact = true }))
             .ToBeFocusedAsync().ConfigureAwait(false);
         await page.Keyboard.PressAsync("Escape").ConfigureAwait(false);
@@ -311,7 +307,7 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
         await Assertions.Expect(page.Locator("[data-temporary-password]")).ToHaveCountAsync(0).ConfigureAwait(false);
         _ = await page.GotoAsync(new Uri(origin, "/users").AbsoluteUri).ConfigureAwait(false);
         await row.GetByRole(AriaRole.Button).ClickAsync().ConfigureAwait(false);
-        string temporaryPassword = await ConfirmPasswordResetAsync(panel).ConfigureAwait(false);
+        string temporaryPassword = await ConfirmPasswordResetAsync(page, panel).ConfigureAwait(false);
         Assert.NotEqual(firstPassword, temporaryPassword);
         Assert.DoesNotContain(temporaryPassword, page.Url, StringComparison.Ordinal);
         Assert.False(await page.EvaluateAsync<bool>(
@@ -343,11 +339,11 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
             .ToBeVisibleAsync().ConfigureAwait(false);
     }
 
-    private static async Task<string> ConfirmPasswordResetAsync(ILocator panel)
+    private static async Task<string> ConfirmPasswordResetAsync(IPage page, ILocator panel)
     {
         await panel.GetByRole(AriaRole.Button, new() { Name = "Reset password", Exact = true }).ClickAsync().ConfigureAwait(false);
-        await panel.GetByRole(AriaRole.Button, new() { Name = "Confirm password reset", Exact = true }).ClickAsync().ConfigureAwait(false);
-        ILocator dialog = panel.GetByRole(AriaRole.Dialog, new() { Name = "One-time password reset credentials", Exact = true });
+        await page.GetByRole(AriaRole.Button, new() { Name = "Confirm password reset", Exact = true }).ClickAsync().ConfigureAwait(false);
+        ILocator dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "One-time password reset credentials", Exact = true });
         await Assertions.Expect(dialog).ToContainTextAsync("shown only once").ConfigureAwait(false);
         Assert.True(await dialog.EvaluateAsync<bool>("element => element.matches(':modal')").ConfigureAwait(false));
         return await dialog.Locator("[data-temporary-password]").InnerTextAsync().ConfigureAwait(false);
@@ -388,7 +384,7 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
     private static async Task VerifyConfirmationModalAsync(IPage page, ILocator panel, string action, string otherAction, string confirmation)
     {
         ILocator trigger = panel.GetByRole(AriaRole.Button, new() { Name = action, Exact = true });
-        ILocator dialog = panel.GetByRole(AriaRole.Dialog, new() { Name = action, Exact = true });
+        ILocator dialog = page.GetByRole(AriaRole.Dialog, new() { Name = action, Exact = true });
         await trigger.ClickAsync().ConfigureAwait(false);
         await Assertions.Expect(dialog).ToContainTextAsync(confirmation).ConfigureAwait(false);
         Assert.True(await dialog.EvaluateAsync<bool>("element => element.matches(':modal')").ConfigureAwait(false));
@@ -478,10 +474,10 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
         }
 
         await VerifyConfirmationModalAsync(page, panel, "Delete", "Reset password", "Permanently delete").ConfigureAwait(false);
-        await Assertions.Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Confirm deletion", Exact = true }))
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Confirm deletion", Exact = true }))
             .ToHaveCountAsync(0).ConfigureAwait(false);
         await panel.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }).ClickAsync().ConfigureAwait(false);
-        await panel.GetByRole(AriaRole.Button, new() { Name = "Confirm deletion", Exact = true }).ClickAsync().ConfigureAwait(false);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Confirm deletion", Exact = true }).ClickAsync().ConfigureAwait(false);
         await Assertions.Expect(row).ToHaveCountAsync(0).ConfigureAwait(false);
         using HttpResponseMessage deleted = await admin.GetAsync(new Uri(
             $"/admin/realms/chronicleofheroes/users/{id}", UriKind.Relative)).ConfigureAwait(false);
