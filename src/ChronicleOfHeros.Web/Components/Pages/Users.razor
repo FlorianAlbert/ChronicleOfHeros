@@ -7,6 +7,7 @@
 @inject IAuthorizationService Authorization
 @inject IStringLocalizer<Users> Localizer
 @inject NavigationManager Navigation
+@inject ModalDialogManager ModalDialogs
 
 <PageTitle>@Localizer["Title"]</PageTitle>
 <div class="page account-management-page">
@@ -62,20 +63,14 @@
             {
                 bool self = current.User.Id == OperatorId;
                 <UserAccountEditor User="current.User" @bind-Draft="current.Draft" IsSelf="self" Busy="Busy"
-                                   OnSave="() => SaveAsync(current)" OnResetPassword="() => current.ConfirmReset = true"
-                                   OnDelete="() => current.ConfirmDelete = true" />
-                <ConfirmationDialog IsOpen="@(current.ConfirmReset || current.ConfirmDelete)"
-                                    Title="@Localizer[current.ConfirmReset ? "ResetPassword" : "Delete"]"
-                                    Description="@Localizer[current.ConfirmReset ? "ResetConfirmation" : "DeleteConfirmation", current.User.Username]"
-                                    ConfirmText="@Localizer[current.ConfirmReset ? "ConfirmReset" : "ConfirmDelete"]"
-                                    Busy="Busy" ConfirmDisabled="@(!current.ConfirmReset && self)"
-                                    OnCancel="() => CancelConfirmation(current)"
-                                    OnConfirm="() => current.ConfirmReset ? ResetPasswordAsync(current) : DeleteAsync(current)" />
+                                   OnSave="() => SaveAsync(current)" OnResetPassword="() => ConfirmAsync(current, reset: true)"
+                                   OnDelete="() => ConfirmAsync(current, reset: false)" />
             }
             else
             {
                 <p class="user-empty">@Localizer["SelectUser"]</p>
             }
+            <ModalDialogHost />
         </aside>
     </div>
 </div>
@@ -118,12 +113,37 @@
         }
     }
 
-    private void CancelConfirmation(UserEditModel row)
+    private async Task ConfirmAsync(UserEditModel row, bool reset)
     {
-        if (!Busy)
+        if (Busy || Selected != row || PasswordReset?.Status == UserManagementStatus.Succeeded)
         {
-            row.ConfirmReset = false;
-            row.ConfirmDelete = false;
+            return;
+        }
+
+        string title = Localizer[reset ? "ResetPassword" : "Delete"].Value;
+        string description = Localizer[reset ? "ResetConfirmation" : "DeleteConfirmation", row.User.Username].Value;
+        string confirmText = Localizer[reset ? "ConfirmReset" : "ConfirmDelete"].Value;
+        EventCallback onConfirm = EventCallback.Factory.Create(
+            this,
+            reset ? () => ResetPasswordAsync(row) : () => DeleteAsync(row));
+        Dictionary<string, object?> parameters = new()
+        {
+            [nameof(ConfirmationDialog.Title)] = title,
+            [nameof(ConfirmationDialog.Description)] = description,
+            [nameof(ConfirmationDialog.ConfirmText)] = confirmText,
+            [nameof(ConfirmationDialog.ConfirmDisabled)] = !reset && row.User.Id == OperatorId,
+            [nameof(ConfirmationDialog.OnConfirm)] = onConfirm
+        };
+
+        ModalDialogResult<bool> result = await ModalDialogs.ShowAsync<ConfirmationDialog, bool>(parameters, "confirmation-dialog");
+        if (result.IsCancelled)
+        {
+            return;
+        }
+
+        if (result.Value != true)
+        {
+            throw new InvalidOperationException("The confirmation dialog completed without confirming its action.");
         }
     }
 
@@ -189,19 +209,13 @@
             return;
         }
 
-        if (Selected is { } previous)
-        {
-            previous.ConfirmReset = false;
-            previous.ConfirmDelete = false;
-        }
-
         PasswordReset = null;
         SelectedId = SelectedId == user.Id ? null : user.Id;
     }
 
     private async Task ResetPasswordAsync(UserEditModel row)
     {
-        if (Busy || !row.ConfirmReset || Selected != row || PasswordReset?.Status == UserManagementStatus.Succeeded)
+        if (Busy || Selected != row || PasswordReset?.Status == UserManagementStatus.Succeeded)
         {
             return;
         }
@@ -223,7 +237,6 @@
         }
         finally
         {
-            row.ConfirmReset = false;
             Busy = false;
         }
     }

@@ -1,5 +1,5 @@
 @inject IJSRuntime JS
-@inject ILogger<ModalDialog> Logger
+@inject ILogger<ModalDialogFrame> Logger
 @implements IAsyncDisposable
 
 <dialog @ref="Dialog" class="@CssClass" aria-labelledby="@LabelledBy" aria-describedby="@DescribedBy" @onkeydown="OnKeyDownAsync">
@@ -38,7 +38,7 @@
 
         try
         {
-            Module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Shared/ModalDialog.razor.js");
+            Module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Shared/ModalDialogFrame.razor.js");
             await Module.InvokeVoidAsync("setOpen", Dialog, IsOpen);
             DialogOpen = IsOpen;
         }
@@ -55,6 +55,18 @@
     {
         if (Module is not null)
         {
+            if (DialogOpen)
+            {
+                try
+                {
+                    await Module.InvokeVoidAsync("setOpen", Dialog, false);
+                }
+                catch (JSDisconnectedException exception)
+                {
+                    Logger.LogWarning(exception, "The circuit disconnected while closing a modal dialog.");
+                }
+            }
+
             try
             {
                 await Module.DisposeAsync();

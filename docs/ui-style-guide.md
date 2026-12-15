@@ -91,13 +91,31 @@ means "on".
 
 ## Reusable Razor components
 
-- `Components/Shared/ModalDialog` owns native modality and its JavaScript lifecycle.
-  Supply accessible label/description IDs, content, styling, open state, and a
-  cancellation callback.
-- `Components/Shared/ConfirmationDialog` composes the modal with a title,
-  description, and Cancel/confirm buttons. Supply localized action text and
-  callbacks; busy operations disable both actions and block Escape cancellation.
-  Accessibility IDs are unique per instance.
+- Modal dialogs are opened from C#, never declared in markup at the call site:
+  1. The page (or other interactive root) that opens dialogs places exactly one
+     `<ModalDialogHost />` inside its own interactive markup. `App.razor` and
+     `MainLayout` render statically (ADR 0003), so a host there would not be
+     interactive. Making it interactive there would open a circuit on every page.
+     The host belongs to the page: disposing the page cancels its pending dialog.
+  2. Inject `ModalDialogManager` and `await` its
+     `ShowAsync<TDialog, TResult>(parameters, cssClass?, cancellationToken?)`.
+     `parameters` holds the concrete dialog's own parameters, keyed by
+     `nameof(...)`. `cssClass` is optional styling for the native `<dialog>`, such
+     as `"confirmation-dialog"`. The returned `ModalDialogResult<TResult>`
+     reports `IsCancelled` or the dialog's `Value`. Only one dialog may be open
+     per circuit; an overlapping `ShowAsync` throws.
+  3. A new dialog type inherits `ModalDialog<TResult>`, renders its title and
+     description using the inherited `TitleId`/`DescriptionId`, and finishes with
+     `CompleteAsync(value)` or `CancelAsync()`. Content and behavior belong in the
+     dialog, not in the manager or host. See `Pages/Users.razor` `ConfirmAsync`
+     for a complete caller.
+- `Components/Shared/ModalDialogFrame` owns native modality and its JavaScript
+  lifecycle. The host keeps the frame mounted and supplies accessible label and
+  description IDs, content, styling, open state, and cancellation handling.
+- `Components/Shared/ConfirmationDialog` is one concrete modal implementation.
+  Supply localized title, description, action text, and callbacks; busy operations
+  disable both actions and block Escape cancellation. The manager generates unique
+  accessibility IDs for each request.
 - `Components/Shared/OneTimeCredentials` renders a success notice, username,
   temporary password, and localized one-time delivery warnings. Callers retain
   result lifetime and navigation ownership. Keep `data-one-time-credentials`

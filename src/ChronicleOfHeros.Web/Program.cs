@@ -14,6 +14,7 @@ builder.AddKeycloakAccountManagement();
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+builder.Services.AddScoped(_ => new ModalDialogManager());
 string[] supportedCultures = ["en-US", "de-DE"];
 builder.Services.AddLocalization();
 builder.Services.AddSingleton<IStringLocalizerFactory, MissingTranslationDiagnosticStringLocalizerFactory>();

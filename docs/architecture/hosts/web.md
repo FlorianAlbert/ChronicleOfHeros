@@ -107,8 +107,11 @@ flowchart TD
     MainLayout --> Users["Pages/Users.razor<br/>Operator-only InteractiveServer user list"]
     Users --> UserList["Accounts/UserList.razor<br/>Account cards and selection"]
     Users --> UserEditor["Accounts/UserAccountEditor.razor<br/>Roles and account-access draft"]
-    Users --> Confirmation["Shared/ConfirmationDialog.razor<br/>Localized confirmation actions"]
-    Confirmation --> Modal["Shared/ModalDialog.razor<br/>Native modal lifecycle and Escape"]
+    Users --> DialogHost["Shared/ModalDialogHost.razor<br/>Manager-backed dialog host"]
+    DialogHost --> DialogManager["Shared/ModalDialogManager.cs<br/>Single active typed request"]
+    DialogHost --> Modal["Shared/ModalDialogFrame.razor<br/>Native modal lifecycle and Escape"]
+    DialogHost --> Dialog["Active ModalDialog&lt;TResult&gt;<br/>Concrete dialog content"]
+    Dialog --> Confirmation["Shared/ConfirmationDialog.razor<br/>Localized confirmation actions"]
     Users --> Credentials["Shared/OneTimeCredentials.razor<br/>One-time credential display"]
     CreateUser --> Credentials
     MainLayout --> AccessDenied["Pages/AccessDenied.razor"]
@@ -137,7 +140,8 @@ flowchart TD
   contains such a panel.
 - `Users` loads accounts after becoming interactive, with a non-cacheable initial
   response. It owns authorization, loading, selection, per-account `UserEditModel`
-  drafts, confirmations, serialized mutations, and operation results.
+  drafts, serialized mutations, and operation results; it requests confirmations
+  through the modal manager.
   `UserList` renders account cards and raises selection callbacks.
   `UserAccountEditor` edits an `UpdateUserRequest` draft through two-way binding
   and raises save, reset, and delete callbacks without calling the capability.
@@ -154,11 +158,21 @@ flowchart TD
   and rejected by the capability using the authenticated subject. Operations are
   serialized while pending; failures are localized and settings reload after
   mutations. Failed listing offers **Retry**, not an empty success-shaped list.
-- `ConfirmationDialog` takes the caller's localized title, description, confirm
-  text, and callbacks, owns its Cancel resources, and blocks cancellation while
-  busy. It gives each instance unique accessibility IDs and composes
-  `ModalDialog`, which owns the collocated JavaScript module, `showModal()`/`close()`,
-  Escape callbacks, and module disposal. Native modality keeps background controls
+- `ModalDialogManager` is scoped to the interactive circuit and permits one
+  active dialog request; overlapping requests fail explicitly. Callers pass the
+  dialog's parameters and an optional frame CSS class to `ShowAsync`. Each
+  interactive page that opens dialogs mounts its own `ModalDialogHost`; `Users`
+  is currently the only one. The host is intentionally not in static `App` or
+  `MainLayout` (ADR 0003), so it lives and is disposed with its page. It
+  renders the active concrete `ModalDialog<TResult>`
+  through Blazor's dynamic component renderer, and cancels any pending request
+  when the host is disposed. Concrete dialog types inherit the abstract
+  `ModalDialog` contract and own their content and behavior. The generic contract
+  returns a typed result and supplies unique accessibility IDs to the host.
+- `ModalDialogFrame` stays mounted in the host and owns the collocated JavaScript
+  module, `showModal()`/`close()`, Escape callbacks, and module disposal.
+  `ConfirmationDialog` owns its localized Cancel action, confirmation behavior,
+  and busy-state cancellation guard. Native modality keeps background controls
   inert, initially focuses Cancel, and restores focus to the trigger after closing.
   `OneTimeCredentials` owns the credential labels and warnings; its caller supplies
   the heading, success message, username, and temporary password. The page retains
@@ -166,6 +180,6 @@ flowchart TD
   protects every rendered credential panel on history navigation.
 - `Home` is a static landing page with a hard-coded example character record; its navigation links are in-page anchors. It contributes no navigation actions.
 - Every component rendering application-owned text injects `IStringLocalizer<Self>`
-  and owns a neutral (English) `.resx` and a `.de-DE.resx` beside it; text-free
-  `ModalDialog` renders caller-supplied content. The selector also uses
+  and owns a neutral (English) `.resx` and a `.de-DE.resx` beside it; the text-free
+  `ModalDialogFrame` renders the active dialog content. The selector also uses
   `SharedResources` for language names.

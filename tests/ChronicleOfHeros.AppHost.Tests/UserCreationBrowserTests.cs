@@ -274,6 +274,7 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
         await row.GetByRole(AriaRole.Button).ClickAsync().ConfigureAwait(false);
         ILocator panel = page.Locator(".user-panel");
         await VerifyConfirmationModalAsync(page, panel, "Reset password", "Delete", $"Reset the password for {username}?").ConfigureAwait(false);
+        await VerifyModalHostDisposalAsync(page, origin, panel).ConfigureAwait(false);
         await Assertions.Expect(page.Locator("[data-temporary-password]")).ToHaveCountAsync(0).ConfigureAwait(false);
         await Assertions.Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Confirm password reset", Exact = true }))
             .ToHaveCountAsync(0).ConfigureAwait(false);
@@ -374,6 +375,19 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
         await cancel.ClickAsync().ConfigureAwait(false);
         await Assertions.Expect(dialog).ToHaveCountAsync(0).ConfigureAwait(false);
         await Assertions.Expect(trigger).ToBeFocusedAsync().ConfigureAwait(false);
+    }
+
+    private static async Task VerifyModalHostDisposalAsync(IPage page, Uri origin, ILocator panel)
+    {
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Reset password", Exact = true }).ClickAsync().ConfigureAwait(false);
+        await Assertions.Expect(page.GetByRole(AriaRole.Dialog, new() { Name = "Reset password", Exact = true }))
+            .ToBeVisibleAsync().ConfigureAwait(false);
+        _ = await page.GotoAsync(origin.AbsoluteUri).ConfigureAwait(false);
+        await Assertions.Expect(page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0).ConfigureAwait(false);
+        _ = await page.GotoAsync(new Uri(origin, "/users").AbsoluteUri).ConfigureAwait(false);
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Users", Exact = true }))
+            .ToBeVisibleAsync().ConfigureAwait(false);
+        await Assertions.Expect(page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0).ConfigureAwait(false);
     }
 
     private static async Task VerifyAdministrationAsync(IPage page, Uri origin, HttpClient admin, string id)
