@@ -188,6 +188,12 @@ h1:focus {
     border-color: var(--ink);
 }
 
+.btn-icon {
+    display: inline-grid;
+    place-items: center;
+    padding: .5rem;
+}
+
 .btn-danger {
     background: var(--accent);
     color: var(--paper);
@@ -254,9 +260,10 @@ h1:focus {
     padding: .9rem 0;
 }
 
+.modal-dialog,
 .confirmation-dialog {
     background: var(--paper);
-    border: 1px solid var(--accent-line);
+    border: 1px solid var(--line);
     border-radius: var(--radius);
     box-shadow: var(--shadow-raised);
     box-sizing: border-box;
@@ -267,6 +274,11 @@ h1:focus {
     width: min(30rem, calc(100% - 2rem));
 }
 
+.confirmation-dialog {
+    border-color: var(--accent-line);
+}
+
+.modal-dialog::backdrop,
 .confirmation-dialog::backdrop {
     background: var(--ink);
     opacity: .45;

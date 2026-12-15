@@ -26,6 +26,17 @@
 
     private bool Busy { get; set; }
 
+    internal static Task<ModalDialogResult<bool>> ShowAsync(
+        ModalDialogManager dialogs, string title, string description, string confirmText, EventCallback onConfirm, bool confirmDisabled = false) =>
+        dialogs.ShowAsync<ConfirmationDialog, bool>(new Dictionary<string, object?>
+        {
+            [nameof(Title)] = title,
+            [nameof(Description)] = description,
+            [nameof(ConfirmText)] = confirmText,
+            [nameof(ConfirmDisabled)] = confirmDisabled,
+            [nameof(OnConfirm)] = onConfirm
+        }, "confirmation-dialog");
+
     public override Task CancelAsync() => Busy ? Task.CompletedTask : base.CancelAsync();
 
     private async Task ConfirmAsync()

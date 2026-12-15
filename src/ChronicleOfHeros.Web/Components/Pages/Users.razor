@@ -27,9 +27,9 @@
             {
                 <p class="notice @(Error ? "notice-error" : "notice-ok")" role="@(Error ? "alert" : "status")">@Localizer[Message]</p>
             }
-            @if (PasswordReset is { Status: not UserManagementStatus.Succeeded } failedReset)
+            @if (ResetFailureStatus is { } failedReset)
             {
-                <p class="notice notice-error" role="alert">@Localizer[failedReset.Status == UserManagementStatus.NotFound ? "NotFound" : "ResetFailed"]</p>
+                <p class="notice notice-error" role="alert">@Localizer[failedReset == UserManagementStatus.NotFound ? "NotFound" : "ResetFailed"]</p>
             }
             @if (Rows is null)
             {
@@ -49,17 +49,11 @@
             else
             {
                 <UserList Users="@AccountSummaries" SelectedId="@SelectedId" OperatorId="@OperatorId"
-                          Disabled="@(Busy || PasswordReset?.Status == UserManagementStatus.Succeeded)" OnSelect="Toggle" />
+                          Disabled="@Busy" OnSelect="Toggle" />
             }
         </section>
         <aside class="panel user-panel">
-            @if (PasswordReset?.Status == UserManagementStatus.Succeeded)
-            {
-                <OneTimeCredentials Heading="@Localizer["ResetCredentials"]" SuccessMessage="@Localizer["PasswordReset"]"
-                                    Username="@PasswordReset.Username" TemporaryPassword="@PasswordReset.TemporaryPassword" />
-                <a class="btn btn-primary" href="/users" data-enhance-nav="false">@Localizer["Done"]</a>
-            }
-            else if (Selected is { } current)
+            @if (Selected is { } current)
             {
                 bool self = current.User.Id == OperatorId;
                 <UserAccountEditor User="current.User" @bind-Draft="current.Draft" IsSelf="self" Busy="Busy"
@@ -90,7 +84,7 @@
     private bool Error { get; set; }
     private bool Busy { get; set; }
     private bool Ready { get; set; }
-    private ResetPasswordResult? PasswordReset { get; set; }
+    private UserManagementStatus? ResetFailureStatus { get; set; }
 
     private UserEditModel? Selected => Rows?.FirstOrDefault(row => row.User.Id == SelectedId);
 
@@ -115,7 +109,7 @@
 
     private async Task ConfirmAsync(UserEditModel row, bool reset)
     {
-        if (Busy || Selected != row || PasswordReset?.Status == UserManagementStatus.Succeeded)
+        if (Busy || Selected != row)
         {
             return;
         }
@@ -123,19 +117,12 @@
         string title = Localizer[reset ? "ResetPassword" : "Delete"].Value;
         string description = Localizer[reset ? "ResetConfirmation" : "DeleteConfirmation", row.User.Username].Value;
         string confirmText = Localizer[reset ? "ConfirmReset" : "ConfirmDelete"].Value;
+        ResetPasswordResult? credentials = null;
         EventCallback onConfirm = EventCallback.Factory.Create(
             this,
-            reset ? () => ResetPasswordAsync(row) : () => DeleteAsync(row));
-        Dictionary<string, object?> parameters = new()
-        {
-            [nameof(ConfirmationDialog.Title)] = title,
-            [nameof(ConfirmationDialog.Description)] = description,
-            [nameof(ConfirmationDialog.ConfirmText)] = confirmText,
-            [nameof(ConfirmationDialog.ConfirmDisabled)] = !reset && row.User.Id == OperatorId,
-            [nameof(ConfirmationDialog.OnConfirm)] = onConfirm
-        };
-
-        ModalDialogResult<bool> result = await ModalDialogs.ShowAsync<ConfirmationDialog, bool>(parameters, "confirmation-dialog");
+            reset ? async () => { credentials = await ResetPasswordAsync(row); } : () => DeleteAsync(row));
+        ModalDialogResult<bool> result = await ConfirmationDialog.ShowAsync(
+            ModalDialogs, title, description, confirmText, onConfirm, confirmDisabled: !reset && row.User.Id == OperatorId);
         if (result.IsCancelled)
         {
             return;
@@ -144,6 +131,26 @@
         if (result.Value != true)
         {
             throw new InvalidOperationException("The confirmation dialog completed without confirming its action.");
+        }
+
+        if (credentials is not null)
+        {
+            Busy = true;
+            try
+            {
+                StateHasChanged();
+                ModalDialogResult<bool> dismissal = await OneTimeCredentialDialog.ShowAsync(
+                    ModalDialogs, Localizer["ResetCredentials"], Localizer["PasswordReset"],
+                    credentials.Username, credentials.TemporaryPassword);
+                if (!dismissal.IsCancelled)
+                {
+                    Navigation.NavigateTo("/users", forceLoad: true);
+                }
+            }
+            finally
+            {
+                Busy = false;
+            }
         }
     }
 
@@ -192,7 +199,7 @@
             if (OperatorId is not null)
             {
                 Message = null;
-                PasswordReset = null;
+                ResetFailureStatus = null;
                 await LoadAsync();
             }
         }
@@ -204,20 +211,20 @@
 
     private void Toggle(UserSummary user)
     {
-        if (Busy || PasswordReset?.Status == UserManagementStatus.Succeeded)
+        if (Busy)
         {
             return;
         }
 
-        PasswordReset = null;
+        ResetFailureStatus = null;
         SelectedId = SelectedId == user.Id ? null : user.Id;
     }
 
-    private async Task ResetPasswordAsync(UserEditModel row)
+    private async Task<ResetPasswordResult?> ResetPasswordAsync(UserEditModel row)
     {
-        if (Busy || Selected != row || PasswordReset?.Status == UserManagementStatus.Succeeded)
+        if (Busy || Selected != row)
         {
-            return;
+            return null;
         }
 
         Busy = true;
@@ -225,15 +232,20 @@
         {
             if (await AuthorizedOperatorAsync() is null)
             {
-                return;
+                return null;
             }
 
             Message = null;
-            PasswordReset = await Administration.ResetPasswordAsync(row.User.Id);
-            if (PasswordReset.Status != UserManagementStatus.Succeeded)
+            ResetFailureStatus = null;
+            ResetPasswordResult result = await Administration.ResetPasswordAsync(row.User.Id);
+            if (result.Status == UserManagementStatus.Succeeded)
             {
-                await LoadAsync();
+                return result;
             }
+
+            ResetFailureStatus = result.Status;
+            await LoadAsync();
+            return null;
         }
         finally
         {
@@ -261,7 +273,7 @@
                 return;
             }
 
-            PasswordReset = null;
+            ResetFailureStatus = null;
             UserManagementStatus status = delete
                 ? await Administration.DeleteAsync(operatorId, row.User.Id)
                 : await Administration.UpdateAsync(operatorId, row.Draft);

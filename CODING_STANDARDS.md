@@ -298,6 +298,11 @@ architecture decision.
 - Component-scoped CSS covers layout and page-specific details only; it MUST NOT
   hard-code a colour or font a token covers or restyle a shared component.
   Extend `app.css` and the guide instead.
+- Every concrete `ModalDialog<TResult>` MUST expose a strongly typed static
+  `ShowAsync(ModalDialogManager dialogs, ...)` that owns its parameter dictionary
+  and frame CSS class. Production code MUST open dialogs through that method and
+  MUST NOT call `ModalDialogManager.ShowAsync<TDialog, TResult>` directly; see the
+  [UI style guide](docs/ui-style-guide.md#reusable-razor-components).
 - Pages written before the guide adopt it when they are next substantially
   changed.
 

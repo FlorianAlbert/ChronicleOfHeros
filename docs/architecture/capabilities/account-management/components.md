@@ -87,7 +87,7 @@ sequenceDiagram
     Provider->>Keycloak: Assign selected roles
     Provider->>Keycloak: Enable account
     Provider-->>Web: Successful result and temporary password
-    Web-->>Operator: Non-cacheable one-time credential display
+    Web-->>Operator: Non-cacheable one-time credential dialog
 ```
 
 The password has 128 bits of cryptographic randomness (32 hexadecimal characters).
@@ -168,7 +168,7 @@ sequenceDiagram
     Provider->>Keycloak: PUT user reset-password with temporary credential
     Keycloak-->>Provider: Outcome
     Provider-->>Web: Outcome; username and password only on success
-    Web-->>Operator: One-time credential display for external delivery
+    Web-->>Operator: One-time credential dialog for external delivery
 ```
 
 Resets generate passwords with the same 128-bit cryptographic randomness as
@@ -180,7 +180,7 @@ their own password; existing sessions are not revoked.
 failure using `UserManagementStatus`; its string representation omits credentials.
 The operation is not retried. A failed or lost response discloses no credential,
 even if Keycloak applied the reset. Web explains this uncertainty and requires a
-fresh request and confirmation for another reset. Success replaces the settings
-panel with the live credential result; Done performs full navigation to reload
-the list without retaining the password. Browser-history protections also cover
-the user-list page.
+fresh request and confirmation for another reset. On success, the Web page opens
+the credential dialog after the confirmation closes. Dismissing it removes the
+password and fully reloads the list; browser-history protections also cover the
+user-list page.

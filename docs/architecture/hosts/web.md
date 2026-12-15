@@ -108,12 +108,12 @@ flowchart TD
     Users --> UserList["Accounts/UserList.razor<br/>Account cards and selection"]
     Users --> UserEditor["Accounts/UserAccountEditor.razor<br/>Roles and account-access draft"]
     Users --> DialogHost["Shared/ModalDialogHost.razor<br/>Manager-backed dialog host"]
+    CreateUser --> DialogHost
     DialogHost --> DialogManager["Shared/ModalDialogManager.cs<br/>Single active typed request"]
     DialogHost --> Modal["Shared/ModalDialogFrame.razor<br/>Native modal lifecycle and Escape"]
     DialogHost --> Dialog["Active ModalDialog&lt;TResult&gt;<br/>Concrete dialog content"]
     Dialog --> Confirmation["Shared/ConfirmationDialog.razor<br/>Localized confirmation actions"]
-    Users --> Credentials["Shared/OneTimeCredentials.razor<br/>One-time credential display"]
-    CreateUser --> Credentials
+    Dialog --> Credentials["Shared/OneTimeCredentialDialog.razor<br/>One-time credential display and copy actions"]
     MainLayout --> AccessDenied["Pages/AccessDenied.razor"]
     Pages -.->|"SectionContent"| NavMenu
 ```
@@ -130,11 +130,9 @@ flowchart TD
   `DataAnnotationsValidator` runs its localized `IValidatableObject` validation.
   Submission is disabled until the component is interactive and while creation
   is pending; the handler also rejects duplicate submissions. Names are optional
-  during creation; no email field exists. Its live result replaces the form with
-  one-time credentials through the shared `OneTimeCredentials`, never embedded in
-  prerendered HTML. The initial response
-  is non-cacheable. **Done** returns to the user list through full navigation;
-  the form also provides a back-to-list link.
+  during creation; no email field exists. A successful live result opens the
+  shared `OneTimeCredentialDialog`; credentials are never embedded in prerendered
+  HTML. The initial response is non-cacheable. The form provides a back-to-list link.
   `one-time-credentials.js` empties `[data-one-time-credentials]` panels on
   `pagehide` and reloads any page restored from the back/forward cache that still
   contains such a panel.
@@ -149,20 +147,21 @@ flowchart TD
   badge while Keycloak sign-in setup is pending, including after password reset. Selecting a card opens a
   side panel that edits Player, Operator, and enabled status through **Save**, and
   offers confirmed **Reset password** and **Delete** in a danger zone.
-  Password-reset confirmation names the selected account. Success replaces its
-  settings panel with a one-time username and temporary password for external
-  delivery, never prerendered or stored in browser storage. **Done** performs full
-  navigation to `/users`; reload and history navigation do not redisplay it.
-  Account selection is disabled while a reset result is displayed.
+  Password-reset confirmation names the selected account. After a successful
+  reset, the confirmation closes before the page requests the credential dialog
+  for external delivery. Account selection is disabled while the dialog is open.
   Self-disable, self-delete, and own Operator-role removal are disabled in the UI
   and rejected by the capability using the authenticated subject. Operations are
   serialized while pending; failures are localized and settings reload after
   mutations. Failed listing offers **Retry**, not an empty success-shaped list.
 - `ModalDialogManager` is scoped to the interactive circuit and permits one
-  active dialog request; overlapping requests fail explicitly. Callers pass the
-  dialog's parameters and an optional frame CSS class to `ShowAsync`. Each
-  interactive page that opens dialogs mounts its own `ModalDialogHost`; `Users`
-  is currently the only one. The host is intentionally not in static `App` or
+  active dialog request; overlapping requests fail explicitly. Pages never call
+  the manager's generic `ShowAsync` directly: each concrete dialog exposes a
+  static, strongly typed `ShowAsync(ModalDialogManager, ...)` that builds its own
+  parameter dictionary and selects its frame CSS class before calling the
+  manager. Each
+  interactive page that opens dialogs (`Users` and `CreateUser`) mounts its own
+  `ModalDialogHost`. The host is intentionally not in static `App` or
   `MainLayout` (ADR 0003), so it lives and is disposed with its page. It
   renders the active concrete `ModalDialog<TResult>`
   through Blazor's dynamic component renderer, and cancels any pending request
@@ -171,13 +170,15 @@ flowchart TD
   returns a typed result and supplies unique accessibility IDs to the host.
 - `ModalDialogFrame` stays mounted in the host and owns the collocated JavaScript
   module, `showModal()`/`close()`, Escape callbacks, and module disposal.
+  Consecutive requests reopen the native frame so each dialog gets its own initial focus.
   `ConfirmationDialog` owns its localized Cancel action, confirmation behavior,
   and busy-state cancellation guard. Native modality keeps background controls
   inert, initially focuses Cancel, and restores focus to the trigger after closing.
-  `OneTimeCredentials` owns the credential labels and warnings; its caller supplies
-  the heading, success message, username, and temporary password. The page retains
-  ownership of the result and full-navigation Done action; `one-time-credentials.js`
-  protects every rendered credential panel on history navigation.
+  `OneTimeCredentialDialog` owns the credential labels, warnings, and copy controls;
+  its caller supplies the heading, success message, username, and temporary
+  password. **Done** and the Escape key both dismiss the dialog and remove its
+  contents; the caller then navigates fully to `/users`. The browser script handles
+  explicit clipboard writes and protects credential panels on history navigation.
 - `Home` is a static landing page with a hard-coded example character record; its navigation links are in-page anchors. It contributes no navigation actions.
 - Every component rendering application-owned text injects `IStringLocalizer<Self>`
   and owns a neutral (English) `.resx` and a `.de-DE.resx` beside it; the text-free

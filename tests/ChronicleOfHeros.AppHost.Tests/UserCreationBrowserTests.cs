@@ -66,7 +66,7 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
             await Assertions.Expect(page.Locator("[data-temporary-password]")).ToHaveCountAsync(0).ConfigureAwait(false);
 
             await CreateDisposableUserAsync(page, origin).ConfigureAwait(false);
-            await page.GetByRole(AriaRole.Link, new() { Name = "ChronicleOfHeros", Exact = true }).ClickAsync().ConfigureAwait(false);
+            _ = await page.GotoAsync(origin.AbsoluteUri).ConfigureAwait(false);
             await Assertions.Expect(page).ToHaveURLAsync(origin.AbsoluteUri).ConfigureAwait(false);
             await Assertions.Expect(page.Locator(".account-creation-page")).ToHaveCountAsync(0).ConfigureAwait(false);
             _ = await page.GoBackAsync().ConfigureAwait(false);
@@ -108,9 +108,14 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
                 await page.GetByRole(AriaRole.Checkbox, new() { Name = "Player", Exact = true }).SetCheckedAsync(player).ConfigureAwait(false);
                 await page.GetByRole(AriaRole.Checkbox, new() { Name = "Operator", Exact = true }).SetCheckedAsync(@operator).ConfigureAwait(false);
                 await page.GetByRole(AriaRole.Button, new() { Name = "Create user", Exact = true }).ClickAsync().ConfigureAwait(false);
-                await Assertions.Expect(page.Locator("[data-credential-username]")).ToHaveTextAsync(username).ConfigureAwait(false);
-                string temporaryPassword = await page.Locator("[data-temporary-password]").InnerTextAsync().ConfigureAwait(false);
+                ILocator credentialDialog = page.GetByRole(AriaRole.Dialog, new() { Name = "New user credentials", Exact = true });
+                await Assertions.Expect(credentialDialog.Locator("[data-credential-username]")).ToHaveTextAsync(username).ConfigureAwait(false);
+                string temporaryPassword = await credentialDialog.Locator("[data-temporary-password]").InnerTextAsync().ConfigureAwait(false);
                 Assert.True(temporaryPassword.Length >= 24);
+                if (player && @operator)
+                {
+                    await VerifyCopyButtonsAsync(page, credentialDialog).ConfigureAwait(false);
+                }
 
                 using JsonDocument users = JsonDocument.Parse(await admin.GetStringAsync(new Uri(
                     $"/admin/realms/chronicleofheroes/users?username={username}&exact=true", UriKind.Relative)).ConfigureAwait(false));
@@ -141,7 +146,7 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
                     }
                 }
 
-                await page.GetByRole(AriaRole.Link, new() { Name = "Done", Exact = true }).ClickAsync().ConfigureAwait(false);
+                await credentialDialog.GetByRole(AriaRole.Button, new() { Name = "Done", Exact = true }).ClickAsync().ConfigureAwait(false);
                 await Assertions.Expect(page).ToHaveURLAsync(new Uri(origin, "/users").AbsoluteUri).ConfigureAwait(false);
                 await Assertions.Expect(page.Locator($"[data-user-id='{id}']"))
                     .ToContainTextAsync("Setup pending").ConfigureAwait(false);
@@ -296,7 +301,10 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
                 .ConfigureAwait(false), $"The reset credential overflows at {width}px.");
         }
         await Assertions.Expect(row.GetByRole(AriaRole.Button)).ToBeDisabledAsync().ConfigureAwait(false);
-        await panel.GetByRole(AriaRole.Link, new() { Name = "Done", Exact = true }).ClickAsync().ConfigureAwait(false);
+        ILocator credentialDialog = panel.GetByRole(AriaRole.Dialog, new() { Name = "One-time password reset credentials", Exact = true });
+        await Assertions.Expect(credentialDialog.GetByRole(AriaRole.Button, new() { Name = "Done", Exact = true }))
+            .ToBeFocusedAsync().ConfigureAwait(false);
+        await page.Keyboard.PressAsync("Escape").ConfigureAwait(false);
         await Assertions.Expect(page.Locator("[data-temporary-password]")).ToHaveCountAsync(0).ConfigureAwait(false);
         await Assertions.Expect(row).ToContainTextAsync("Setup pending").ConfigureAwait(false);
         _ = await page.GoBackAsync().ConfigureAwait(false);
@@ -339,9 +347,42 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
     {
         await panel.GetByRole(AriaRole.Button, new() { Name = "Reset password", Exact = true }).ClickAsync().ConfigureAwait(false);
         await panel.GetByRole(AriaRole.Button, new() { Name = "Confirm password reset", Exact = true }).ClickAsync().ConfigureAwait(false);
-        await Assertions.Expect(panel.Locator("[data-temporary-password]")).ToHaveCountAsync(1).ConfigureAwait(false);
-        await Assertions.Expect(panel).ToContainTextAsync("shown only once").ConfigureAwait(false);
-        return await panel.Locator("[data-temporary-password]").InnerTextAsync().ConfigureAwait(false);
+        ILocator dialog = panel.GetByRole(AriaRole.Dialog, new() { Name = "One-time password reset credentials", Exact = true });
+        await Assertions.Expect(dialog).ToContainTextAsync("shown only once").ConfigureAwait(false);
+        Assert.True(await dialog.EvaluateAsync<bool>("element => element.matches(':modal')").ConfigureAwait(false));
+        return await dialog.Locator("[data-temporary-password]").InnerTextAsync().ConfigureAwait(false);
+    }
+
+    private static async Task VerifyCopyButtonsAsync(IPage page, ILocator dialog)
+    {
+        Assert.True(await dialog.EvaluateAsync<bool>("element => element.matches(':modal')").ConfigureAwait(false));
+        await Assertions.Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "Done", Exact = true }))
+            .ToBeFocusedAsync().ConfigureAwait(false);
+
+        ILocator status = dialog.Locator("[data-copy-status]");
+        foreach ((string buttonName, string selector) in new[]
+        {
+            ("Copy username", "[data-credential-username]"),
+            ("Copy temporary password", "[data-temporary-password]")
+        })
+        {
+            await page.EvaluateAsync("""
+                selector => {
+                    navigator.clipboard.writeText = async value => {
+                        if (value !== document.querySelector(selector).textContent) {
+                            throw new Error("The copy button supplied the wrong value.");
+                        }
+                    };
+                }
+                """, selector).ConfigureAwait(false);
+            await dialog.GetByRole(AriaRole.Button, new() { Name = buttonName, Exact = true }).ClickAsync().ConfigureAwait(false);
+            await Assertions.Expect(status).ToHaveTextAsync("Copied to clipboard.").ConfigureAwait(false);
+        }
+
+        await page.EvaluateAsync("() => { navigator.clipboard.writeText = async () => { throw new DOMException('Denied', 'NotAllowedError'); }; }")
+            .ConfigureAwait(false);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Copy temporary password", Exact = true }).ClickAsync().ConfigureAwait(false);
+        await Assertions.Expect(status).ToContainTextAsync("Could not copy to the clipboard.").ConfigureAwait(false);
     }
 
     private static async Task VerifyConfirmationModalAsync(IPage page, ILocator panel, string action, string otherAction, string confirmation)

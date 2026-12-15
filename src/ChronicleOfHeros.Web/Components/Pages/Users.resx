@@ -20,7 +20,6 @@
   <data name="ConfirmReset" xml:space="preserve"><value>Confirm password reset</value></data>
   <data name="ResetCredentials" xml:space="preserve"><value>One-time password reset credentials</value></data>
   <data name="PasswordReset" xml:space="preserve"><value>The password has been reset.</value></data>
-  <data name="Done" xml:space="preserve"><value>Done</value></data>
   <data name="ResetFailed" xml:space="preserve"><value>The password reset could not be confirmed. The password may have changed, but no password can be disclosed. Request and confirm a new reset to obtain a usable temporary password.</value></data>
   <data name="SelectUser" xml:space="preserve"><value>Select a user to edit roles and access.</value></data>
 </root>

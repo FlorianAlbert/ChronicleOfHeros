@@ -45,7 +45,10 @@ The initial SSR response uses `Cache-Control: no-store` and `Pragma: no-cache`.
 Creation runs interactively on the server, checking Operator authorization on each
 submission and returning credentials only to that component's live result.
 Credentials are absent from prerendered HTML, URLs, cookies, browser storage, and logs.
-**Done** uses full navigation. On `pagehide`, the credential panel is emptied so
+**Done** or the Escape key removes the credential dialog and triggers full
+navigation to `/users`. The dialog copies either value to the clipboard only
+when its copy button is pressed; closing the dialog does not clear the clipboard.
+On `pagehide`, any remaining credential panel is emptied so
 the secrets leave the DOM before browser-history restoration; the empty panel
 remains as a marker. When a page with that marker is restored from the
 back/forward cache, it reloads, creating a fresh component rather than restoring
@@ -67,7 +70,7 @@ require confirmation naming the account.
 Password reset generates a fresh temporary password using the same cryptographic
 randomness as creation and discloses it only after Keycloak confirms success.
 The live result has the same no-cache, no-storage, credential-free logging, and
-history protections as creation; Done fully reloads `/users`. Failure returns no
+history protections and dialog dismissal behavior as creation. Failure returns no
 password and explicitly warns that the reset may have applied. No automatic retry
 is made. Operators can reset their own password. Keycloak requires replacement
 before the next sign-in completes, preserving other required actions and account

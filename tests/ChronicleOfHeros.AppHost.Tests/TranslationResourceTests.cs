@@ -104,7 +104,7 @@ public sealed class TranslationResourceTests
         Assert.Equal(roles, localizerFactory.Create(typeof(UserList))["Roles"].Value);
         Assert.Equal(save, localizerFactory.Create(typeof(UserAccountEditor))["Save"].Value);
         Assert.Equal(cancel, localizerFactory.Create(typeof(ConfirmationDialog))["Cancel"].Value);
-        Assert.Equal(password, localizerFactory.Create(typeof(OneTimeCredentials))["TemporaryPassword"].Value);
+        Assert.Equal(password, localizerFactory.Create(typeof(OneTimeCredentialDialog))["TemporaryPassword"].Value);
     }
 
     /// <summary>

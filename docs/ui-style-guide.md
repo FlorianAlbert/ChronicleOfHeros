@@ -64,6 +64,7 @@ means "on".
 | `.visually-hidden` | Text for screen readers only. |
 | `.btn` + `.btn-primary` | The single main action in a view (Save, Create). Dark ink. |
 | `.btn` + `.btn-secondary` | Secondary actions such as Cancel or Retry. |
+| `.btn-icon` | Compact padding for an icon-only button; give the button an accessible name. |
 | `.btn` + `.btn-danger-outline` | Starts a destructive action. Only inside a `.danger-zone`. |
 | `.btn` + `.btn-danger` | Confirms a destructive action after a confirmation prompt. |
 | `.btn-block` | Full-width button, e.g. in a side panel. |
@@ -72,6 +73,7 @@ means "on".
 | `.panel`, `.panel-section` | An editing or detail surface, with sections divided by soft lines. |
 | `.danger-zone` | A red-bordered area that holds destructive actions apart from Save. |
 | `.confirmation-dialog` | A native modal `dialog` for confirming a destructive action. Open with `showModal()` to make the background inert; focus Cancel initially and support Escape to cancel. |
+| `.modal-dialog` | Neutral styling for a native modal `dialog` that is not a destructive confirmation. |
 | `.user-name` | Display-font account name in cards and the account editor. |
 | `.notice` + `.notice-ok` / `.notice-error` | Result messages after an action. |
 | `.status-dot` + `.status-dot-on` / `.status-dot-off` | Compact on/off state. Always pair it with `.visually-hidden` text or a `title`. |
@@ -97,18 +99,24 @@ means "on".
      `MainLayout` render statically (ADR 0003), so a host there would not be
      interactive. Making it interactive there would open a circuit on every page.
      The host belongs to the page: disposing the page cancels its pending dialog.
-  2. Inject `ModalDialogManager` and `await` its
-     `ShowAsync<TDialog, TResult>(parameters, cssClass?, cancellationToken?)`.
-     `parameters` holds the concrete dialog's own parameters, keyed by
-     `nameof(...)`. `cssClass` is optional styling for the native `<dialog>`, such
-     as `"confirmation-dialog"`. The returned `ModalDialogResult<TResult>`
-     reports `IsCancelled` or the dialog's `Value`. Only one dialog may be open
-     per circuit; an overlapping `ShowAsync` throws.
+  2. Inject `ModalDialogManager` and `await` the concrete dialog's static, strongly
+     typed `ShowAsync`, passing the manager and the dialog's values, for example
+     `ConfirmationDialog.ShowAsync(ModalDialogs, title, description, confirmText, onConfirm)`.
+     Callers MUST NOT call `ModalDialogManager.ShowAsync<TDialog, TResult>` or
+     build dialog parameter dictionaries themselves; only the manager's own tests
+     may. The returned `ModalDialogResult<TResult>` reports `IsCancelled` or the
+     dialog's `Value`. Only one dialog may be open per circuit; an overlapping
+     request throws.
   3. A new dialog type inherits `ModalDialog<TResult>`, renders its title and
      description using the inherited `TitleId`/`DescriptionId`, and finishes with
-     `CompleteAsync(value)` or `CancelAsync()`. Content and behavior belong in the
-     dialog, not in the manager or host. See `Pages/Users.razor` `ConfirmAsync`
-     for a complete caller.
+     `CompleteAsync(value)` or `CancelAsync()`. It MUST expose
+     `internal static Task<ModalDialogResult<TResult>> ShowAsync(ModalDialogManager dialogs, ...)`
+     with one typed argument per parameter it needs. That method passes the values
+     to `dialogs.ShowAsync<TDialog, TResult>(parameters, cssClass)`, keyed by
+     `nameof(...)`, and selects the dialog's frame class, such as
+     `"confirmation-dialog"`. Content and behavior belong in the dialog, not in the
+     manager, host, or caller. See `ConfirmationDialog`/`OneTimeCredentialDialog`
+     and their callers in `Pages/Users.razor` `ConfirmAsync`.
 - `Components/Shared/ModalDialogFrame` owns native modality and its JavaScript
   lifecycle. The host keeps the frame mounted and supplies accessible label and
   description IDs, content, styling, open state, and cancellation handling.
@@ -116,11 +124,12 @@ means "on".
   Supply localized title, description, action text, and callbacks; busy operations
   disable both actions and block Escape cancellation. The manager generates unique
   accessibility IDs for each request.
-- `Components/Shared/OneTimeCredentials` renders a success notice, username,
-  temporary password, and localized one-time delivery warnings. Callers retain
-  result lifetime and navigation ownership. Keep `data-one-time-credentials`
-  and `data-temporary-password` so history cleanup continues to protect secrets;
-  `data-credential-username` is the test hook for the username.
+- `Components/Shared/OneTimeCredentialDialog` displays a success notice, username,
+  temporary password, and localized one-time delivery warnings. Each value has an
+  accessible copy button with status feedback. Done and Escape dismiss the dialog;
+  callers own subsequent navigation. Keep `data-one-time-credentials` for history
+  cleanup and the `data-temporary-password` and `data-credential-username` hooks
+  for copying and browser tests.
 - `Components/Accounts/UserList` and `UserAccountEditor` provide the account card
   list and settings editor. They use shared visuals; their scoped CSS owns layout.
   The page owns selection, drafts, authorization, and mutations.

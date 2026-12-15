@@ -26,21 +26,27 @@
     public EventCallback OnCancel { get; set; }
 
     private ElementReference Dialog { get; set; }
-    private IJSObjectReference? Module { get; set; }
-    private bool DialogOpen { get; set; }
+    private Task<IJSObjectReference>? Module { get; set; }
+    private string? OpenDialogTitleId { get; set; }
+    private bool Disposed { get; set; }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (IsOpen == DialogOpen)
+        string? titleId = IsOpen ? LabelledBy : null;
+        if (titleId == OpenDialogTitleId)
         {
             return;
         }
 
+        OpenDialogTitleId = titleId;
         try
         {
-            Module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Shared/ModalDialogFrame.razor.js");
-            await Module.InvokeVoidAsync("setOpen", Dialog, IsOpen);
-            DialogOpen = IsOpen;
+            Module ??= JS.InvokeAsync<IJSObjectReference>("import", "./Components/Shared/ModalDialogFrame.razor.js").AsTask();
+            IJSObjectReference module = await Module;
+            if (!Disposed && titleId == OpenDialogTitleId)
+            {
+                await module.InvokeVoidAsync("setOpen", Dialog, titleId is not null);
+            }
         }
         catch (JSDisconnectedException exception)
         {
@@ -53,27 +59,22 @@
 
     async ValueTask IAsyncDisposable.DisposeAsync()
     {
+        Disposed = true;
         if (Module is not null)
         {
-            if (DialogOpen)
-            {
-                try
-                {
-                    await Module.InvokeVoidAsync("setOpen", Dialog, false);
-                }
-                catch (JSDisconnectedException exception)
-                {
-                    Logger.LogWarning(exception, "The circuit disconnected while closing a modal dialog.");
-                }
-            }
-
             try
             {
-                await Module.DisposeAsync();
+                IJSObjectReference module = await Module;
+                if (OpenDialogTitleId is not null)
+                {
+                    await module.InvokeVoidAsync("setOpen", Dialog, false);
+                }
+
+                await module.DisposeAsync();
             }
-            catch (JSDisconnectedException)
+            catch (JSDisconnectedException exception)
             {
-                // The circuit can disconnect before the module is released.
+                Logger.LogWarning(exception, "The circuit disconnected while releasing a modal dialog.");
             }
         }
     }

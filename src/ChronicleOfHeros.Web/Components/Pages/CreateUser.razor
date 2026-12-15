@@ -7,46 +7,39 @@
 @inject IStringLocalizer<CreateUser> Localizer
 @inject IAuthorizationService Authorization
 @inject NavigationManager Navigation
+@inject ModalDialogManager ModalDialogs
 
 <PageTitle>@Localizer["Title"]</PageTitle>
 <div class="account-creation-page">
     <div class="account-creation">
         <h1>@Localizer["Title"]</h1>
-        @if (Result?.Status == CreateUserStatus.Created)
+        <a href="/users">@Localizer["BackToUsers"]</a>
+        @if (FailureStatus is { } status)
         {
-            <OneTimeCredentials Heading="@Localizer["Credentials"]" SuccessMessage="@Localizer["Created"]"
-                                Username="@Result.Username" TemporaryPassword="@Result.TemporaryPassword" />
-            <a href="/users" data-enhance-nav="false">@Localizer["Done"]</a>
+            <p role="alert">@Localizer[status.ToString()]</p>
         }
-        else
-        {
-            <a href="/users">@Localizer["BackToUsers"]</a>
-            @if (Result is not null)
-            {
-                <p role="alert">@Localizer[Result.Status.ToString()]</p>
-            }
-            <EditForm Model="Input" OnValidSubmit="SubmitAsync">
-                <DataAnnotationsValidator />
-                <ValidationSummary role="alert" />
-                <div>
-                    <label for="new-username">@Localizer["Username"]</label>
-                    <InputText id="new-username" @bind-Value="Input.Username" required minlength="3" maxlength="255" autocomplete="off" />
-                </div>
-                <div>
-                    <label for="new-first-name">@Localizer["FirstName"]</label>
-                    <InputText id="new-first-name" @bind-Value="Input.FirstName" maxlength="255" />
-                </div>
-                <div>
-                    <label for="new-last-name">@Localizer["LastName"]</label>
-                    <InputText id="new-last-name" @bind-Value="Input.LastName" maxlength="255" />
-                </div>
-                <div class="role-selection">
-                    <label><InputCheckbox @bind-Value="Input.Player" /> @Localizer["Player"]</label>
-                    <label><InputCheckbox @bind-Value="Input.Operator" /> @Localizer["Operator"]</label>
-                </div>
-                <button type="submit" disabled="@(!Ready || Submitting)">@Localizer["Create"]</button>
-            </EditForm>
-        }
+        <EditForm Model="Input" OnValidSubmit="SubmitAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary role="alert" />
+            <div>
+                <label for="new-username">@Localizer["Username"]</label>
+                <InputText id="new-username" @bind-Value="Input.Username" required minlength="3" maxlength="255" autocomplete="off" />
+            </div>
+            <div>
+                <label for="new-first-name">@Localizer["FirstName"]</label>
+                <InputText id="new-first-name" @bind-Value="Input.FirstName" maxlength="255" />
+            </div>
+            <div>
+                <label for="new-last-name">@Localizer["LastName"]</label>
+                <InputText id="new-last-name" @bind-Value="Input.LastName" maxlength="255" />
+            </div>
+            <div class="role-selection">
+                <label><InputCheckbox @bind-Value="Input.Player" /> @Localizer["Player"]</label>
+                <label><InputCheckbox @bind-Value="Input.Operator" /> @Localizer["Operator"]</label>
+            </div>
+            <button type="submit" disabled="@(!Ready || Submitting)">@Localizer["Create"]</button>
+        </EditForm>
+        <ModalDialogHost />
     </div>
 </div>
 
@@ -59,7 +52,7 @@
 
     private CreateUserForm Input { get; } = new() { Player = true };
 
-    private CreateUserResult? Result { get; set; }
+    private CreateUserStatus? FailureStatus { get; set; }
     private bool Submitting { get; set; }
     private bool Ready { get; set; }
 
@@ -83,7 +76,7 @@
 
     private async Task SubmitAsync()
     {
-        if (Submitting || Result?.Status == CreateUserStatus.Created)
+        if (Submitting)
         {
             return;
         }
@@ -99,8 +92,21 @@
                 return;
             }
 
-            Result = await Administration.CreateAsync(new(
+            CreateUserResult result = await Administration.CreateAsync(new(
                 Input.Username, Input.FirstName, Input.LastName, Input.Player, Input.Operator));
+            if (result.Status != CreateUserStatus.Created)
+            {
+                FailureStatus = result.Status;
+                return;
+            }
+
+            FailureStatus = null;
+            ModalDialogResult<bool> dismissal = await OneTimeCredentialDialog.ShowAsync(
+                ModalDialogs, Localizer["Credentials"], Localizer["Created"], result.Username, result.TemporaryPassword);
+            if (!dismissal.IsCancelled)
+            {
+                Navigation.NavigateTo("/users", forceLoad: true);
+            }
         }
         finally
         {
