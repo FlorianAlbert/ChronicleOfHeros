@@ -303,10 +303,14 @@ architecture decision.
   and frame CSS class. Production code MUST open dialogs through that method and
   MUST NOT call `ModalDialogManager.ShowAsync<TDialog, TResult>` directly; see the
   [UI style guide](docs/ui-style-guide.md#reusable-razor-components).
-- A page that opens dialogs MUST place its single `<ModalDialogHost />` at the
-  top level of its markup, outside every element and child component content,
-  so its dialogs inherit no page custom properties and match no page `::deep`
-  rules.
+- `App.razor` MUST keep the modal outlet static. An interactive caller's
+  circuit-scoped `ModalDialogManager` MUST dynamically mount `ModalDialogHost`
+  into that outlet as a JavaScript root component in the caller's existing
+  InteractiveServer circuit; `App.razor` and `MainLayout` MUST remain static.
+  Static-only pages MUST NOT start a circuit or mount a host. The host MUST stay
+  outside caller markup so page custom properties and `::deep` rules cannot
+  reach dialog content. The manager MUST remove the host after completion or
+  cancellation, and dialog callers MUST cancel pending requests when disposed.
 - Pages written before the guide adopt it when they are next substantially
   changed.
 

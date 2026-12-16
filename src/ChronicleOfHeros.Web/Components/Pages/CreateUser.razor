@@ -1,6 +1,7 @@
 @page "/users/create"
 @rendermode InteractiveServer
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "Operator")]
+@implements IDisposable
 @using ChronicleOfHeros.AccountManagement.Contracts
 @using Microsoft.AspNetCore.Authorization
 @inject IUserAdministration Administration
@@ -8,8 +9,6 @@
 @inject IAuthorizationService Authorization
 @inject NavigationManager Navigation
 @inject ModalDialogManager ModalDialogs
-
-<ModalDialogHost />
 
 <PageTitle>@Localizer["Title"]</PageTitle>
 <div class="account-creation-page">
@@ -56,6 +55,7 @@
     private CreateUserStatus? FailureStatus { get; set; }
     private bool Submitting { get; set; }
     private bool Ready { get; set; }
+    private CancellationTokenSource PageLifetime { get; } = new();
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -103,7 +103,8 @@
 
             FailureStatus = null;
             ModalDialogResult<bool> dismissal = await OneTimeCredentialDialog.ShowAsync(
-                ModalDialogs, Localizer["Credentials"], Localizer["Created"], result.Username, result.TemporaryPassword);
+                ModalDialogs, Localizer["Credentials"], Localizer["Created"], result.Username, result.TemporaryPassword,
+                PageLifetime.Token);
             if (!dismissal.IsCancelled)
             {
                 Navigation.NavigateTo("/users", forceLoad: true);
@@ -113,5 +114,11 @@
         {
             Submitting = false;
         }
+    }
+
+    public void Dispose()
+    {
+        PageLifetime.Cancel();
+        PageLifetime.Dispose();
     }
 }

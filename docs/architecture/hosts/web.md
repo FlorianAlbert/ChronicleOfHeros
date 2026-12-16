@@ -12,7 +12,7 @@ Parent: [ARCHITECTURE.md](../../../ARCHITECTURE.md) · Neighbours: [api.md](api.
 |---|---|
 | Service defaults | `AddServiceDefaults()` ([../cross-cutting/observability.md](../cross-cutting/observability.md)) |
 | Account management | `AddKeycloakAccountManagement()`; startup-validated server-side administration secret ([../capabilities/account-management/components.md](../capabilities/account-management/components.md)) |
-| Razor components | `AddRazorComponents().AddInteractiveServerComponents()` |
+| Razor components | `AddRazorComponents().AddInteractiveServerComponents()`; registers `ModalDialogHost` as a JavaScript root component (`modal-dialog-host`) |
 | Localization | `AddLocalization()`, `MissingTranslationDiagnosticStringLocalizerFactory` as `IStringLocalizerFactory`, `RequestLocalizationOptions.ConfigureDisplayLanguages(["en-US", "de-DE"])` ([../cross-cutting/localization.md](../cross-cutting/localization.md)) |
 | Endpoint adapters | `AddDisplayLanguageEndpoint(["en-US", "de-DE"])`, `AddAuthenticationEndpoints()` |
 | Authentication | `AddKeycloakAuthentication()` (internal `Extensions/AuthenticationExtensions.cs`) registers: cookie default scheme, OpenID Connect challenge scheme; cookie access-denied path `/access-denied`; `AddKeycloakOpenIdConnect("keycloak", "chronicleofheroes")` with HTTPS authority, public client `chronicleofheroes-web`, authorization-code flow, the handler's default `openid` and `profile` scopes, `SaveTokens = true`, unmapped inbound claims, `preferred_username` as name claim, and `application_roles` as role claim; Operator policy requires role Operator; `AddCascadingAuthenticationState()` ([../cross-cutting/security.md](../cross-cutting/security.md)) |
@@ -91,7 +91,28 @@ classDiagram
 
 - Pages render statically by default. `CreateUser` and `Users` opt into `@rendermode InteractiveServer` for account management. `App.razor` loads `blazor.web.js`, so enhanced navigation applies.
 - The interactive server renderer is registered and its endpoints mapped (`AddInteractiveServerComponents`, `AddInteractiveServerRenderMode`).
+- `App.razor` contains a static, persistent `#modal-dialog-outlet`. An interactive component mounts `ModalDialogHost` on demand into that outlet through `Blazor.rootComponents.add`, in the caller's existing circuit. Static-only pages do not start a circuit or mount a host; the app shell remains static.
 - There is no WebAssembly client project or render mode.
+
+```mermaid
+sequenceDiagram
+    participant Caller as Interactive caller
+    participant Manager as Circuit-scoped ModalDialogManager
+    participant Browser as modal-dialog-host.js and Blazor
+    participant Host as ModalDialogHost in the same circuit
+    Caller->>Manager: Request a dialog, even from a child of a static page
+    Manager->>Browser: Mount the registered JavaScript root in the static outlet
+    Browser->>Host: Blazor creates the host in the existing circuit
+    Host->>Manager: Read the active dialog request
+    Host-->>Browser: Render the dialog
+    alt Dialog completes or is dismissed
+        Host->>Manager: Complete the request
+    else Caller is disposed
+        Caller->>Manager: Cancel the request
+    end
+    Manager->>Browser: Dispose the root and remove its element
+    Manager-->>Caller: Return the typed result
+```
 
 ## Components
 
@@ -107,9 +128,13 @@ flowchart TD
     MainLayout --> Users["Pages/Users.razor<br/>Operator-only InteractiveServer user list"]
     Users --> UserList["Accounts/UserList.razor<br/>Account cards and selection"]
     Users --> UserEditor["Accounts/UserAccountEditor.razor<br/>Roles and account-access draft"]
-    Users --> DialogHost["Shared/ModalDialogHost.razor<br/>Manager-backed dialog host"]
-    CreateUser --> DialogHost
-    DialogHost --> DialogManager["Shared/ModalDialogManager.cs<br/>Single active typed request"]
+    App --> DialogOutlet["Static #modal-dialog-outlet<br/>persistent across enhanced navigation"]
+    CreateUser --> DialogManager["Shared/ModalDialogManager.cs<br/>Single active typed request"]
+    Users --> DialogManager
+    DialogManager --> HostMount["modal-dialog-host.js<br/>mounts root in caller's circuit"]
+    HostMount --> DialogOutlet
+    HostMount --> DialogHost["Shared/ModalDialogHost.razor<br/>on-demand JavaScript root"]
+    DialogHost --> DialogManager
     DialogHost --> Modal["Shared/ModalDialogFrame.razor<br/>Native modal lifecycle and Escape"]
     DialogHost --> Dialog["Active ModalDialog&lt;TResult&gt;<br/>Concrete dialog content"]
     Dialog --> Confirmation["Shared/ConfirmationDialog.razor<br/>Localized confirmation actions"]
@@ -155,16 +180,15 @@ flowchart TD
   serialized while pending; failures are localized and settings reload after
   mutations. Failed listing offers **Retry**, not an empty success-shaped list.
 - `ModalDialogManager` is scoped to the interactive circuit and permits one
-  active dialog request; overlapping requests fail explicitly. Pages never call
-  the manager's generic `ShowAsync` directly: each concrete dialog exposes a
-  static, strongly typed `ShowAsync(ModalDialogManager, ...)` that builds its own
+  active dialog request; overlapping requests fail explicitly.
+  `modal-dialog-host.js` also disposes active roots when circuit reconnection
+  begins, clearing sensitive dialog content before a circuit is paused. Pages
+  never call the manager's generic `ShowAsync` directly: each concrete dialog exposes
+  a static, strongly typed `ShowAsync(ModalDialogManager, ...)` that builds its own
   parameter dictionary and selects its frame CSS class before calling the
-  manager. Each
-  interactive page that opens dialogs (`Users` and `CreateUser`) mounts its own
-  `ModalDialogHost` at the top level of its markup, outside page elements, so
-  page-scoped styles do not reach dialogs. The host is intentionally not in static `App` or
-  `MainLayout` (ADR 0003), so it lives and is disposed with its page. It
-  renders the active concrete `ModalDialog<TResult>`
+  manager. `Users` and `CreateUser` cancel their pending dialog requests when
+  disposed, so enhanced navigation removes any active dialog content, including
+  one-time credentials. The host renders the active concrete `ModalDialog<TResult>`
   through Blazor's dynamic component renderer, and cancels any pending request
   when the host is disposed. Concrete dialog types inherit the abstract
   `ModalDialog` contract and own their content and behavior. The generic contract

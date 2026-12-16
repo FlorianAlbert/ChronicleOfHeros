@@ -68,6 +68,26 @@ public class LandingPageBrowserTests(LandingPageFixture fixture) : IClassFixture
     }
 
     /// <summary>
+    /// Verifies that a static-only page doesn't start an Interactive Server circuit.
+    /// </summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
+    [Fact]
+    public async Task Public_root_does_not_start_an_interactive_server_circuit()
+    {
+        await WithPublicPageAsync(async (page, baseAddress) =>
+        {
+            ConcurrentQueue<string> connectionPaths = new();
+            page.Request += (_, request) => connectionPaths.Enqueue(new Uri(request.Url).AbsolutePath);
+            page.WebSocket += (_, socket) => connectionPaths.Enqueue(new Uri(socket.Url).AbsolutePath);
+
+            _ = await page.GotoAsync(baseAddress.AbsoluteUri).ConfigureAwait(false);
+            await page.WaitForLoadStateAsync(LoadState.NetworkIdle).ConfigureAwait(false);
+
+            Assert.DoesNotContain(connectionPaths, path => path is "/_blazor" or "/_blazor/negotiate");
+        });
+    }
+
+    /// <summary>
     /// Tests that the public root page renders in German when the browser's language preference is set to German or related locales, verifying the title, headings, and other elements for correctness.
     /// </summary>
     /// <param name="browserLanguage">The browser's language preference.</param>

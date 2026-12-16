@@ -94,22 +94,24 @@ means "on".
 ## Reusable Razor components
 
 - Modal dialogs are opened from C#, never declared in markup at the call site:
-  1. The page (or other interactive root) that opens dialogs places exactly one
-     `<ModalDialogHost />` at the top level of its own interactive markup, outside
-     every element and child component content. Nested hosts let page styles
-     leak into dialogs: descendants inherit page custom-property overrides such
-     as `--paper`, and page `::deep` rules compile to `[b-…] descendant` selectors
-     that reach dialog content. `App.razor` and
-     `MainLayout` render statically (ADR 0003), so a host there would not be
-     interactive. Making it interactive there would open a circuit on every page.
-     The host belongs to the page: disposing the page cancels its pending dialog.
+  1. `App.razor` provides a static, persistent modal outlet. An interactive
+     caller's circuit-scoped `ModalDialogManager` mounts `ModalDialogHost` into
+     that outlet on demand as a JavaScript root component in the caller's
+     existing InteractiveServer circuit. `App.razor` and `MainLayout` remain
+     static (ADR 0003); static-only pages neither start a circuit nor mount a
+     host. The host is outside caller markup, so page custom-property overrides
+     and `::deep` rules don't reach dialog content. The manager removes the host
+     after completion or cancellation, and the browser script also removes it
+     when circuit reconnection begins.
   2. Inject `ModalDialogManager` and `await` the concrete dialog's static, strongly
      typed `ShowAsync`, passing the manager and the dialog's values, for example
      `ConfirmationDialog.ShowAsync(ModalDialogs, title, description, confirmText, onConfirm)`.
      Callers MUST NOT call `ModalDialogManager.ShowAsync<TDialog, TResult>` or
      build dialog parameter dictionaries themselves; only the manager's own tests
      may. The returned `ModalDialogResult<TResult>` reports `IsCancelled` or the
-     dialog's `Value`. Only one dialog may be open per circuit; an overlapping
+     dialog's `Value`. Pass a token tied to the caller's lifetime; dispose of the
+     token source with the page so navigation cancels pending dialog requests and
+     removes their content. Only one dialog may be open per circuit; an overlapping
      request throws.
   3. A new dialog type inherits `ModalDialog<TResult>`, renders its title and
      description using the inherited `TitleId`/`DescriptionId`, and finishes with

@@ -1,17 +1,20 @@
 namespace ChronicleOfHeros.Web.Components;
 
+using Microsoft.JSInterop;
+
 /// <summary>Coordinates the presentation and completion of modal dialog components.</summary>
 /// <remarks>
-/// Dialogs render only when the calling interactive page mounts a <c>ModalDialogHost</c>.
-/// Static <c>App</c> and <c>MainLayout</c> intentionally do not host dialogs; see <c>docs/ui-style-guide.md</c>.
+/// Dialogs render through an on-demand JavaScript root component in the caller's interactive circuit.
+/// Static <c>App</c> and <c>MainLayout</c> do not host dialogs; see <c>docs/ui-style-guide.md</c>.
 /// </remarks>
 [System.Diagnostics.CodeAnalysis.SuppressMessage(
     "Design",
     "CA1515:Consider making public types internal",
     Justification = "Dialog owners and their behavior tests use the generic modal manager.")]
-public sealed class ModalDialogManager
+public sealed partial class ModalDialogManager(IJSRuntime jsRuntime, ILogger<ModalDialogManager> logger) : IAsyncDisposable
 {
     private readonly object Sync = new();
+    private Task<IJSObjectReference>? JavaScriptModuleTask { get; set; }
     private ModalDialogRequest? ActiveRequest { get; set; }
 
     internal event Action? Changed;
@@ -56,13 +59,29 @@ public sealed class ModalDialogManager
             ActiveRequest = request;
         }
 
-        NotifyChanged();
-        using CancellationTokenRegistration registration = cancellationToken.Register(() => Complete(request, request.CancelledResult));
-
-        object? result = await request.Completion.Task.ConfigureAwait(false);
-        return result is ModalDialogResult<TResult> typedResult
-            ? typedResult
-            : throw new InvalidOperationException($"The modal dialog returned an unexpected result type: {result?.GetType()}.");
+        using CancellationTokenRegistration registration = cancellationToken.Register(() => TryComplete(request, request.CancelledResult));
+        int? mountedHostId = null;
+        try
+        {
+            mountedHostId = await MountHostAsync().ConfigureAwait(false);
+            NotifyChanged();
+            object? result = await request.Completion.Task.ConfigureAwait(false);
+            return result is ModalDialogResult<TResult> typedResult
+                ? typedResult
+                : throw new InvalidOperationException($"The modal dialog returned an unexpected result type: {result?.GetType()}.");
+        }
+        catch
+        {
+            _ = TryComplete(request, request.CancelledResult);
+            throw;
+        }
+        finally
+        {
+            if (mountedHostId is { } hostId)
+            {
+                await UnmountHostAsync(hostId).ConfigureAwait(false);
+            }
+        }
     }
 
     internal ModalDialogRequest? GetActiveRequest()
@@ -80,7 +99,7 @@ public sealed class ModalDialogManager
             throw new InvalidOperationException($"The modal dialog returned an unexpected result type: {result?.GetType()}.");
         }
 
-        if (!Complete(request, result))
+        if (!TryComplete(request, result))
         {
             throw new InvalidOperationException("The modal dialog request is no longer active.");
         }
@@ -94,11 +113,11 @@ public sealed class ModalDialogManager
         ModalDialogRequest? request = GetActiveRequest();
         if (request is not null)
         {
-            _ = Complete(request, request.CancelledResult);
+            _ = TryComplete(request, request.CancelledResult);
         }
     }
 
-    private bool Complete(ModalDialogRequest request, object? result)
+    private bool TryComplete(ModalDialogRequest request, object? result)
     {
         lock (Sync)
         {
@@ -116,6 +135,72 @@ public sealed class ModalDialogManager
     }
 
     private void NotifyChanged() => Changed?.Invoke();
+
+    private async Task<int> MountHostAsync()
+    {
+        try
+        {
+            IJSObjectReference module = await GetJavaScriptModuleAsync().ConfigureAwait(false);
+            return await module.InvokeAsync<int>("mountHost").ConfigureAwait(false);
+        }
+        catch (JSDisconnectedException exception)
+        {
+            LogCircuitDisconnected(exception, "mounting a modal dialog host");
+            throw;
+        }
+    }
+
+    private async Task UnmountHostAsync(int hostId)
+    {
+        try
+        {
+            IJSObjectReference module = await GetJavaScriptModuleAsync().ConfigureAwait(false);
+            await module.InvokeVoidAsync("unmountHost", hostId).ConfigureAwait(false);
+        }
+        catch (JSDisconnectedException exception)
+        {
+            LogCircuitDisconnected(exception, "unmounting a modal dialog host");
+        }
+    }
+
+    private async Task<IJSObjectReference> GetJavaScriptModuleAsync()
+    {
+        try
+        {
+            JavaScriptModuleTask ??= jsRuntime
+                .InvokeAsync<IJSObjectReference>("import", "./modal-dialog-host.js")
+                .AsTask();
+            return await JavaScriptModuleTask.ConfigureAwait(false);
+        }
+        catch (JSDisconnectedException exception)
+        {
+            LogCircuitDisconnected(exception, "loading the modal dialog host module");
+            throw;
+        }
+    }
+
+    /// <summary>Releases the JavaScript module used by this circuit.</summary>
+    /// <returns>A task that completes when the module is released.</returns>
+    public async ValueTask DisposeAsync()
+    {
+        if (JavaScriptModuleTask is null)
+        {
+            return;
+        }
+
+        try
+        {
+            IJSObjectReference module = await JavaScriptModuleTask.ConfigureAwait(false);
+            await module.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (JSDisconnectedException exception)
+        {
+            LogCircuitDisconnected(exception, "releasing the modal dialog host module");
+        }
+    }
+
+    [LoggerMessage(LogLevel.Warning, "The circuit disconnected while {Operation}.")]
+    private partial void LogCircuitDisconnected(Exception exception, string operation);
 }
 
 internal sealed class ModalDialogRequest(

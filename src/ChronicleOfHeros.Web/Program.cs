@@ -1,9 +1,11 @@
 using ChronicleOfHeros.AccountManagement.Keycloak.DependencyInjection;
 using ChronicleOfHeros.Web.Components;
+using ChronicleOfHeros.Web.Components.Shared;
 using ChronicleOfHeros.Web.Endpoints;
 using ChronicleOfHeros.Web.Extensions;
 using ChronicleOfHeros.Web.Services.Localization;
 
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Localization;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -13,8 +15,9 @@ builder.AddKeycloakAccountManagement();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
-builder.Services.AddScoped(_ => new ModalDialogManager());
+    .AddInteractiveServerComponents(options =>
+        options.RootComponents.RegisterForJavaScript<ModalDialogHost>("modal-dialog-host"));
+builder.Services.AddScoped<ModalDialogManager>();
 string[] supportedCultures = ["en-US", "de-DE"];
 builder.Services.AddLocalization();
 builder.Services.AddSingleton<IStringLocalizerFactory, MissingTranslationDiagnosticStringLocalizerFactory>();

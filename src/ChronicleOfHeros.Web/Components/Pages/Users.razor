@@ -1,6 +1,7 @@
 @page "/users"
 @rendermode InteractiveServer
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "Operator")]
+@implements IDisposable
 @using ChronicleOfHeros.AccountManagement.Contracts
 @using Microsoft.AspNetCore.Authorization
 @inject IUserAdministration Administration
@@ -8,8 +9,6 @@
 @inject IStringLocalizer<Users> Localizer
 @inject NavigationManager Navigation
 @inject ModalDialogManager ModalDialogs
-
-<ModalDialogHost />
 
 <PageTitle>@Localizer["Title"]</PageTitle>
 <div class="page account-management-page">
@@ -86,6 +85,7 @@
     private bool Busy { get; set; }
     private bool Ready { get; set; }
     private UserManagementStatus? ResetFailureStatus { get; set; }
+    private CancellationTokenSource PageLifetime { get; } = new();
 
     private UserEditModel? Selected => Rows?.FirstOrDefault(row => row.User.Id == SelectedId);
 
@@ -123,7 +123,8 @@
             this,
             reset ? async () => { credentials = await ResetPasswordAsync(row); } : () => DeleteAsync(row));
         ModalDialogResult<bool> result = await ConfirmationDialog.ShowAsync(
-            ModalDialogs, title, description, confirmText, onConfirm, confirmDisabled: !reset && row.User.Id == OperatorId);
+            ModalDialogs, title, description, confirmText, onConfirm,
+            confirmDisabled: !reset && row.User.Id == OperatorId, cancellationToken: PageLifetime.Token);
         if (result.IsCancelled)
         {
             return;
@@ -142,7 +143,7 @@
                 StateHasChanged();
                 ModalDialogResult<bool> dismissal = await OneTimeCredentialDialog.ShowAsync(
                     ModalDialogs, Localizer["ResetCredentials"], Localizer["PasswordReset"],
-                    credentials.Username, credentials.TemporaryPassword);
+                    credentials.Username, credentials.TemporaryPassword, PageLifetime.Token);
                 if (!dismissal.IsCancelled)
                 {
                     Navigation.NavigateTo("/users", forceLoad: true);
@@ -286,5 +287,11 @@
         {
             Busy = false;
         }
+    }
+
+    public void Dispose()
+    {
+        PageLifetime.Cancel();
+        PageLifetime.Dispose();
     }
 }
