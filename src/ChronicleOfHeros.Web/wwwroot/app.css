@@ -278,6 +278,15 @@ h1:focus {
     border-color: var(--accent-line);
 }
 
+.dialog-title {
+    font: 500 clamp(1.5rem, 4vw, 1.875rem)/1.15 var(--font-display);
+    margin: 0;
+}
+
+.credential-text {
+    font-family: var(--font-label);
+}
+
 .modal-dialog::backdrop,
 .confirmation-dialog::backdrop {
     background: var(--ink);

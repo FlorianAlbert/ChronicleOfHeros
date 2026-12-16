@@ -74,6 +74,8 @@ means "on".
 | `.danger-zone` | A red-bordered area that holds destructive actions apart from Save. |
 | `.confirmation-dialog` | A native modal `dialog` for confirming a destructive action. Open with `showModal()` to make the background inert; focus Cancel initially and support Escape to cancel. |
 | `.modal-dialog` | Neutral styling for a native modal `dialog` that is not a destructive confirmation. |
+| `.dialog-title` | Display-font heading for a dialog with grouped content. |
+| `.credential-text` | Monospace type for credential values that are read or copied verbatim. |
 | `.user-name` | Display-font account name in cards and the account editor. |
 | `.notice` + `.notice-ok` / `.notice-error` | Result messages after an action. |
 | `.status-dot` + `.status-dot-on` / `.status-dot-off` | Compact on/off state. Always pair it with `.visually-hidden` text or a `title`. |

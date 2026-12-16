@@ -289,15 +289,14 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
         await row.GetByRole(AriaRole.Button).ClickAsync().ConfigureAwait(false);
 
         string firstPassword = await ConfirmPasswordResetAsync(page, panel).ConfigureAwait(false);
+        ILocator credentialDialog = page.GetByRole(AriaRole.Dialog, new() { Name = "One-time password reset credentials", Exact = true });
         foreach (int width in ViewportWidths)
         {
             await page.SetViewportSizeAsync(width, 900).ConfigureAwait(false);
-            Assert.True(await page.Locator("[data-temporary-password]").EvaluateAsync<bool>(
-                "element => { const rect = element.getBoundingClientRect(); return rect.left >= 0 && rect.right <= window.innerWidth; }")
-                .ConfigureAwait(false), $"The reset credential overflows at {width}px.");
+            Assert.True(await credentialDialog.EvaluateAsync<bool>("dialog => dialog.scrollWidth <= dialog.clientWidth")
+                .ConfigureAwait(false), $"The credential dialog overflows horizontally at {width}px.");
         }
         await Assertions.Expect(row.GetByRole(AriaRole.Button)).ToBeDisabledAsync().ConfigureAwait(false);
-        ILocator credentialDialog = page.GetByRole(AriaRole.Dialog, new() { Name = "One-time password reset credentials", Exact = true });
         await Assertions.Expect(credentialDialog.GetByRole(AriaRole.Button, new() { Name = "Done", Exact = true }))
             .ToBeFocusedAsync().ConfigureAwait(false);
         await page.Keyboard.PressAsync("Escape").ConfigureAwait(false);
