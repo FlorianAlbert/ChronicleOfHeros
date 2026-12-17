@@ -9,12 +9,13 @@ Parent: [ARCHITECTURE.md](../../../ARCHITECTURE.md) · Neighbours: [localization
 | Host | Authentication | Authorization | Browser protections |
 |---|---|---|---|
 | API | Keycloak JWT bearer (realm `chronicleofheroes`, audience `chronicleofheroes-api`) | Middleware without policies | No application endpoints; shared Development health endpoints only |
-| Web | Cookie session established through Keycloak OpenID Connect (authorization-code flow with PKCE, public client `chronicleofheroes-web`) | Operator policy requires realm role Operator on the user-list and account-creation pages and each interactive capability call | ASP.NET Core automatic CSRF protection (`Sec-Fetch-Site`/`Origin` checks) on HTTP form posts; login/logout additionally carry `RequireAntiforgeryTokenAttribute`; account management uses the authenticated Blazor server circuit; HTTPS redirection; HSTS outside Development |
+| Web | Cookie session established through Keycloak OpenID Connect (authorization-code flow with PKCE, public client `chronicleofheroes-web`) | Any authenticated user can view `/profile` and start its profile actions; Operator policy protects user-list and account-creation pages and each account-management capability call | ASP.NET Core automatic CSRF protection (`Sec-Fetch-Site`/`Origin` checks) on HTTP form posts; login/logout additionally carry `RequireAntiforgeryTokenAttribute`; account management uses the authenticated Blazor server circuit; HTTPS redirection; HSTS outside Development |
 
 The API has no protected operations yet. Web uses the signed ID token's
 `application_roles` claim as its role claim type. Its Operator policy protects
-both rendering and interactive capability calls of `/users` and `/users/create`; unauthorized signed-in users
-are redirected to `/access-denied`. No Player-only operations exist yet.
+both rendering and interactive capability calls of `/users` and `/users/create`;
+unauthorized signed-in users are redirected to `/access-denied`. The authenticated
+`/profile` page is available to every account role. No Player-only operations exist yet.
 
 ## Sign-in and sign-out
 
@@ -62,8 +63,9 @@ The Operator-only `/users` list is the account-management navigation entry point
 Listing, role/status edits, deletion, and password resets use the same server-held administration
 client as creation. Each interactive operation checks the Operator policy.
 Web obtains the actor ID from the authenticated `sub` claim, never from editable
-form data. The capability rejects attempts to disable/delete that account or
-remove its Operator role; the corresponding UI controls are also disabled.
+form data. The capability rejects attempts to disable/delete that account,
+remove its Operator role, or reset its password. The corresponding UI controls
+remain visible but disabled when the Operator selects their own account.
 The Operator's own Player role remains editable. Deletion and password reset
 require confirmation naming the account.
 
@@ -72,14 +74,29 @@ randomness as creation and discloses it only after Keycloak confirms success.
 The live result has the same no-cache, no-storage, credential-free logging, and
 history protections and dialog dismissal behavior as creation. Failure returns no
 password and explicitly warns that the reset may have applied. No automatic retry
-is made. Operators can reset their own password. Keycloak requires replacement
-before the next sign-in completes, preserving other required actions and account
+is made. Operators can reset only other users' passwords. Keycloak requires
+replacement before the next sign-in completes, preserving other required actions and account
 settings. Reset does not revoke existing Keycloak sessions or Web cookies.
 
 The list's sign-in setup label reflects Keycloak required actions rather
 than historical login evidence. No login tracking or session redesign is added.
 Role/status edits affect Keycloak settings; existing Web cookie principals are
 not refreshed or revoked by these operations.
+
+## Personal profile
+
+The authenticated `/profile` page displays the signed-in username and the
+first/last-name claims from the Web cookie, with `Cache-Control: no-store`.
+Username is read-only. CSRF-protected `POST /profile/actions` requests start
+profile edits and password changes through Keycloak's OIDC
+application-initiated `UPDATE_PROFILE` and `UPDATE_PASSWORD` actions,
+respectively, and return to `/profile`. Password changes send `prompt=login`,
+so Keycloak authenticates the user again before accepting a new password.
+Web does not receive or handle password values and does not use its
+confidential account-administration client for personal profile changes.
+Email remains unavailable to users. There is no in-app password recovery for
+the only Operator; another Operator can reset the password, or an administrator
+must recover access through Keycloak or reinitialize its realm and database.
 
 ## Transport
 

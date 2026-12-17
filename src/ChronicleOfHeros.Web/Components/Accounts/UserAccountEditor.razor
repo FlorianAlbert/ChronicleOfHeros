@@ -37,7 +37,7 @@
     </div>
     <section class="danger-zone">
         <h2 class="section-label">@Localizer["DangerZone"]</h2>
-        <button type="button" class="btn btn-danger-outline" @onclick="OnResetPassword">@Localizer["ResetPassword"]</button>
+        <button type="button" class="btn btn-danger-outline" disabled="@IsSelf" @onclick="OnResetPassword">@Localizer["ResetPassword"]</button>
         <button type="button" class="btn btn-danger-outline" disabled="@IsSelf" @onclick="OnDelete">@Localizer["Delete"]</button>
     </section>
 </fieldset>

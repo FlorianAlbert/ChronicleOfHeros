@@ -84,6 +84,18 @@ public sealed class AccountAdministrationTests
         Assert.Equal(UserManagementStatus.SelfProtected, result);
     }
 
+    /// <summary>An Operator cannot reset their own password through account administration.</summary>
+    [Fact]
+    public async Task ProtectsOperatorsFromResettingTheirOwnPassword()
+    {
+        using KeycloakScenario keycloak = new();
+
+        ResetPasswordResult result = await keycloak.RunAsync(users =>
+            users.ResetPasswordAsync("target", "target", TestContext.Current.CancellationToken));
+
+        Assert.Equal(new(UserManagementStatus.SelfProtected), result);
+    }
+
     /// <summary>Updates only the selected application roles and preserves the user representation.</summary>
     [Fact]
     public async Task UpdatesBothRoleSelectionsAndEnabledStatus()
@@ -254,7 +266,7 @@ public sealed class AccountAdministrationTests
     }
 
     private static Task<ResetPasswordResult> ResetPasswordAsync(KeycloakScenario keycloak) => keycloak.RunAsync(users =>
-        users.ResetPasswordAsync("target", TestContext.Current.CancellationToken));
+        users.ResetPasswordAsync("operator", "target", TestContext.Current.CancellationToken));
 
     private static Task<UserManagementStatus> UpdateAsync(KeycloakScenario keycloak) => keycloak.RunAsync(users =>
         users.UpdateAsync("operator", new("target", false, true, false), TestContext.Current.CancellationToken));

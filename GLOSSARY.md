@@ -10,7 +10,8 @@ DM actors are outside the current scope.
 
 A user permitted to list, create, and administer users' accounts. Operators can
 change independent roles and enabled status or delete accounts, but cannot disable
-or delete their own account or remove their own Operator role. The Operator account role
+or delete their own account, remove their own Operator role, or reset their own
+password. The Operator account role
 does not imply the Player role; an account may have either role, both, or neither.
 
 ## Account enrollment

@@ -7,7 +7,7 @@ public enum UserManagementStatus
     Succeeded,
     /// <summary>The target account no longer exists.</summary>
     NotFound,
-    /// <summary>The operation would lock out or delete the authenticated Operator.</summary>
+    /// <summary>The operation violates the authenticated Operator's self-protection rules.</summary>
     SelfProtected,
     /// <summary>The provider operation failed and may have partially applied changes.</summary>
     Failed,

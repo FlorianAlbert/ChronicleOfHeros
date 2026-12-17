@@ -1,5 +1,7 @@
 using System.Globalization;
 
+using ChronicleOfHeros.Web.Endpoints;
+
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -35,6 +37,16 @@ internal static class AuthenticationExtensions
                         options.Events.OnRedirectToIdentityProvider = context =>
                         {
                             context.ProtocolMessage.SetParameter("ui_locales", CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+                            if (context.Properties.Items.TryGetValue(ProfileActionEndpoint.KeycloakActionProperty, out string? action)
+                                && action is not null)
+                            {
+                                context.ProtocolMessage.SetParameter("kc_action", action);
+                                if (action == "UPDATE_PASSWORD")
+                                {
+                                    context.ProtocolMessage.Prompt = "login";
+                                }
+                            }
+
                             return Task.CompletedTask;
                         };
                     });

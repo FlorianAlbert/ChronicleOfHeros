@@ -1,0 +1,28 @@
+.profile-layout {
+    margin-inline: auto;
+    max-width: 42rem;
+}
+
+.profile-details {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    margin: 0 0 1rem;
+}
+
+.profile-details div {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.profile-details dt {
+    color: var(--muted);
+}
+
+.profile-details dd {
+    margin: 0;
+}
+
+.profile-panel form {
+    display: flex;
+}

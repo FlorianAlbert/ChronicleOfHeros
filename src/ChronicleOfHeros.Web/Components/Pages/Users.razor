@@ -232,14 +232,15 @@
         Busy = true;
         try
         {
-            if (await AuthorizedOperatorAsync() is null)
+            string? operatorId = await AuthorizedOperatorAsync();
+            if (operatorId is null)
             {
                 return null;
             }
 
             Message = null;
             ResetFailureStatus = null;
-            ResetPasswordResult result = await Administration.ResetPasswordAsync(row.User.Id);
+            ResetPasswordResult result = await Administration.ResetPasswordAsync(operatorId, row.User.Id);
             if (result.Status == UserManagementStatus.Succeeded)
             {
                 return result;

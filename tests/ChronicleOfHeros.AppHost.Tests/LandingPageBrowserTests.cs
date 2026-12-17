@@ -38,6 +38,7 @@ public class LandingPageBrowserTests(LandingPageFixture fixture) : IClassFixture
             await Assertions.Expect(page.GetByText("Initiative", new() { Exact = true })).ToBeVisibleAsync().ConfigureAwait(false);
             await Assertions.Expect(page.GetByText("Speed", new() { Exact = true })).ToBeVisibleAsync().ConfigureAwait(false);
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Sign in" })).ToBeEnabledAsync().ConfigureAwait(false);
+            await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "My profile", Exact = true })).ToHaveCountAsync(0).ConfigureAwait(false);
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Coming soon" })).ToHaveCountAsync(0).ConfigureAwait(false);
             await Assertions.Expect(page.GetByLabel("Prototype variant selector")).ToHaveCountAsync(0).ConfigureAwait(false);
         });

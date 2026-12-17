@@ -260,6 +260,11 @@ h1:focus {
     padding: .9rem 0;
 }
 
+.panel > .panel-section:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
 .modal-dialog,
 .confirmation-dialog {
     background: var(--paper);

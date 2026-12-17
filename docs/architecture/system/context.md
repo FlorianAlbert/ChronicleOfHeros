@@ -13,6 +13,7 @@ flowchart LR
     keycloak["Keycloak<br/>identity provider"]
     player --> web
     player -->|"sign in / sign out"| keycloak
+    player -->|"manage own profile"| web
     web -->|"OpenID Connect"| keycloak
     api -->|"JWT validation"| keycloak
     operator -->|"list, create, and manage accounts"| web
@@ -29,7 +30,9 @@ flowchart LR
   capability, and displays the generated credential only in the creation result.
   The user list is the navigation entry point for account management and links to
   creation. Operators can edit both roles and enabled status or delete other users,
-  but cannot disable/delete themselves or remove their own Operator role.
+  but cannot disable/delete themselves, remove their own Operator role, or reset
+  their own password. Every signed-in user can manage profile details and change
+  their password through Keycloak actions initiated from Web.
 - PostgreSQL is provisioned only for Keycloak. The application does not yet
   store character data and has no database, relational model, or migrations of
   its own. [ADR 0002](../../adr/0002-postgresql-as-the-datastore.md) selects

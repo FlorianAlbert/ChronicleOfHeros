@@ -8,6 +8,7 @@ internal static class AuthenticationEndpointExtensions
         {
             _ = builder.Services.AddScoped(_ => new LoginEndpoint());
             _ = builder.Services.AddScoped(_ => new LogoutEndpoint());
+            _ = builder.Services.AddScoped(_ => new ProfileActionEndpoint());
 
             return builder;
         }
@@ -19,6 +20,7 @@ internal static class AuthenticationEndpointExtensions
         {
             LoginEndpoint.Map(webApplication);
             LogoutEndpoint.Map(webApplication);
+            ProfileActionEndpoint.Map(webApplication);
             return webApplication;
         }
     }

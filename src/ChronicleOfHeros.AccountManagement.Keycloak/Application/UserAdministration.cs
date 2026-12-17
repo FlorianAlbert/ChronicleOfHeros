@@ -41,10 +41,13 @@ internal sealed class UserAdministration(IAccountAdministration administration) 
             : administration.DeleteAsync(userId, cancellationToken);
     }
 
-    public Task<ResetPasswordResult> ResetPasswordAsync(string userId, CancellationToken cancellationToken = default)
+    public Task<ResetPasswordResult> ResetPasswordAsync(string operatorId, string userId, CancellationToken cancellationToken = default)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operatorId);
         ArgumentException.ThrowIfNullOrWhiteSpace(userId);
-        return administration.ResetPasswordAsync(userId, cancellationToken);
+        return operatorId == userId
+            ? Task.FromResult(new ResetPasswordResult(UserManagementStatus.SelfProtected))
+            : administration.ResetPasswordAsync(userId, cancellationToken);
     }
 
     private static string? NormalizeName(string? name) => string.IsNullOrWhiteSpace(name) ? null : name.Trim();

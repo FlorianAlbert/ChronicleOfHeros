@@ -180,6 +180,13 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
                     .ToHaveCountAsync(@operator ? 1 : 0).ConfigureAwait(false);
                 if (!@operator)
                 {
+                    await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "My profile", Exact = true }))
+                        .ToBeVisibleAsync().ConfigureAwait(false);
+                    _ = await page.GotoAsync(new Uri(origin, "/profile").AbsoluteUri).ConfigureAwait(false);
+                    await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "My profile", Exact = true }))
+                        .ToBeVisibleAsync().ConfigureAwait(false);
+                    await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Change password", Exact = true }))
+                        .ToBeVisibleAsync().ConfigureAwait(false);
                     _ = await page.GotoAsync(new Uri(origin, "/users").AbsoluteUri).ConfigureAwait(false);
                     await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Access denied" }))
                         .ToBeVisibleAsync().ConfigureAwait(false);
@@ -235,8 +242,10 @@ public sealed class UserCreationBrowserTests(LandingPageFixture fixture) : IClas
         await Assertions.Expect(panel.GetByRole(AriaRole.Switch)).ToBeDisabledAsync().ConfigureAwait(false);
         await Assertions.Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }))
             .ToBeDisabledAsync().ConfigureAwait(false);
+        await Assertions.Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Reset password", Exact = true }))
+            .ToBeDisabledAsync().ConfigureAwait(false);
         await Assertions.Expect(panel)
-            .ToContainTextAsync("You cannot disable or delete your own account or remove your own Operator role.")
+            .ToContainTextAsync("You cannot disable or delete your own account, remove your own Operator role, or reset your own password.")
             .ConfigureAwait(false);
 
         foreach (ILocator checkbox in new[] { panel.GetByRole(AriaRole.Checkbox, new() { Name = "Operator", Exact = true }), panel.GetByRole(AriaRole.Switch) })

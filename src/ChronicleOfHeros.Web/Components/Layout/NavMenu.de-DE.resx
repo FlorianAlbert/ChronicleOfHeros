@@ -24,4 +24,7 @@
   <data name="Users" xml:space="preserve">
     <value>Benutzer</value>
   </data>
+  <data name="Profile" xml:space="preserve">
+    <value>Mein Profil</value>
+  </data>
 </root>

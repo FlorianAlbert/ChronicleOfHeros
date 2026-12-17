@@ -130,6 +130,37 @@ public class AuthenticationBrowserTests(LandingPageFixture fixture) : IClassFixt
             await Assertions.Expect(page.Locator("input[name='email']")).ToHaveCountAsync(0).ConfigureAwait(false);
             _ = await page.GotoAsync(baseAddress.AbsoluteUri).ConfigureAwait(false);
 
+            await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Mein Profil", Exact = true }))
+                .ToBeVisibleAsync().ConfigureAwait(false);
+            await page.GetByRole(AriaRole.Link, new() { Name = "Mein Profil", Exact = true }).ClickAsync().ConfigureAwait(false);
+            await Assertions.Expect(page).ToHaveURLAsync(new Uri(baseAddress, "/profile").AbsoluteUri).ConfigureAwait(false);
+            await Assertions.Expect(page.GetByText("Test", new() { Exact = true })).ToBeVisibleAsync().ConfigureAwait(false);
+            await Assertions.Expect(page.GetByText("Operator", new() { Exact = true })).ToBeVisibleAsync().ConfigureAwait(false);
+            IResponse? profileResponse = await page.ReloadAsync().ConfigureAwait(false);
+            Assert.NotNull(profileResponse);
+            Assert.Contains("no-store", (await profileResponse.AllHeadersAsync().ConfigureAwait(false))["cache-control"], StringComparison.Ordinal);
+
+            await page.GetByRole(AriaRole.Button, new() { Name = "Persönliche Angaben bearbeiten", Exact = true }).ClickAsync().ConfigureAwait(false);
+            await Assertions.Expect(page.Locator("input[name='firstName']")).ToHaveValueAsync("Test").ConfigureAwait(false);
+            await Assertions.Expect(page.Locator("input[name='email']")).ToHaveCountAsync(0).ConfigureAwait(false);
+            await page.Locator("#firstName").FillAsync("Updated").ConfigureAwait(false);
+            await page.Locator("#lastName").FillAsync("Operator").ConfigureAwait(false);
+            await page.Locator("#lastName").PressAsync("Enter").ConfigureAwait(false);
+            await Assertions.Expect(page).ToHaveURLAsync(new Uri(baseAddress, "/profile").AbsoluteUri).ConfigureAwait(false);
+            await Assertions.Expect(page.GetByText("Updated", new() { Exact = true })).ToBeVisibleAsync().ConfigureAwait(false);
+
+            await page.GetByRole(AriaRole.Button, new() { Name = "Passwort ändern", Exact = true }).ClickAsync().ConfigureAwait(false);
+            await Assertions.Expect(page.Locator("#password")).ToBeVisibleAsync().ConfigureAwait(false);
+            await page.Locator("#password").FillAsync(newPassword).ConfigureAwait(false);
+            await page.Locator("#kc-login").ClickAsync().ConfigureAwait(false);
+            await Assertions.Expect(page.Locator("#password-new")).ToBeVisibleAsync().ConfigureAwait(false);
+            string changedPassword = Guid.NewGuid().ToString("N");
+            await page.Locator("#password-new").FillAsync(changedPassword).ConfigureAwait(false);
+            await page.Locator("#password-confirm").FillAsync(changedPassword).ConfigureAwait(false);
+            await page.Locator("#password-confirm").PressAsync("Enter").ConfigureAwait(false);
+            await Assertions.Expect(page).ToHaveURLAsync(new Uri(baseAddress, "/profile").AbsoluteUri).ConfigureAwait(false);
+            await Assertions.Expect(page.GetByText("Updated", new() { Exact = true })).ToBeVisibleAsync().ConfigureAwait(false);
+
             await page.GetByRole(AriaRole.Button, new() { Name = "Abmelden" }).ClickAsync().ConfigureAwait(false);
 
             await Assertions.Expect(page).ToHaveURLAsync(baseAddress.AbsoluteUri).ConfigureAwait(false);

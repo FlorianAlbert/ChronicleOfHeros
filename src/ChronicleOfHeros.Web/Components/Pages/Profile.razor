@@ -1,0 +1,68 @@
+@page "/profile"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using System.Security.Claims
+@inject IStringLocalizer<Profile> Localizer
+
+<PageTitle>@Localizer["Title"]</PageTitle>
+<AuthorizeView>
+    <Authorized Context="auth">
+        <div class="page">
+            <div class="profile-layout">
+                <header class="page-header">
+                    <div>
+                        <h1 class="page-title">@Localizer["Title"]</h1>
+                        <p class="page-subtitle">@Localizer["Description"]</p>
+                    </div>
+                </header>
+                <div class="panel profile-panel">
+                    <section class="panel-section">
+                        <h2 class="section-label">@Localizer["PersonalInformation"]</h2>
+                        <dl class="profile-details">
+                            <div>
+                                <dt>@Localizer["Username"]</dt>
+                                <dd>@ClaimValue(auth.User, "preferred_username")</dd>
+                            </div>
+                            <div>
+                                <dt>@Localizer["FirstName"]</dt>
+                                <dd>@ClaimValue(auth.User, "given_name")</dd>
+                            </div>
+                            <div>
+                                <dt>@Localizer["LastName"]</dt>
+                                <dd>@ClaimValue(auth.User, "family_name")</dd>
+                            </div>
+                        </dl>
+                        <form method="post" action="/profile/actions">
+                            <input type="hidden" name="action" value="edit" />
+                            <button class="btn btn-secondary" type="submit">@Localizer["EditProfile"]</button>
+                        </form>
+                    </section>
+                    <section class="panel-section">
+                        <h2 class="section-label">@Localizer["Security"]</h2>
+                        <p>@Localizer["PasswordDescription"]</p>
+                        <form method="post" action="/profile/actions">
+                            <input type="hidden" name="action" value="change-password" />
+                            <button class="btn btn-secondary" type="submit">@Localizer["ChangePassword"]</button>
+                        </form>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (HttpContext is not null)
+        {
+            HttpContext.Response.Headers.CacheControl = "no-store";
+            HttpContext.Response.Headers.Pragma = "no-cache";
+        }
+    }
+
+    private string ClaimValue(ClaimsPrincipal user, string claimType) =>
+        user.FindFirst(claimType)?.Value ?? Localizer["NotProvided"].Value;
+}

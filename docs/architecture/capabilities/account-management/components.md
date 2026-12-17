@@ -32,7 +32,7 @@ classDiagram
         +ListAsync() UserListResult
         +UpdateAsync(string, UpdateUserRequest) UserManagementStatus
         +DeleteAsync(string, string) UserManagementStatus
-        +ResetPasswordAsync(string) ResetPasswordResult
+        +ResetPasswordAsync(string, string) ResetPasswordResult
     }
     class UserAdministration {
         <<service>>
@@ -142,8 +142,10 @@ are not retained and no persistent last-login/activity information is exposed.
 Updates independently add or remove the two application roles, preserving unrelated
 realm roles, then set the account's enabled status. `UserAdministration` compares
 the target ID with the authenticated Operator subject supplied by Web. Operators
-may change their own Player role, but cannot disable/delete themselves or remove
-their own Operator role. Both the UI and this application service enforce these rules.
+may change their own Player role, but cannot disable/delete themselves, remove
+their own Operator role, or reset their own password. Both the UI and this
+application service enforce these rules. Password reset calls include the
+authenticated Operator subject so the capability can reject self-resets.
 
 `UserManagementStatus` distinguishes success, a missing target, self-protection,
 and provider failure. Failed list results contain no partial list. Mutations are
@@ -162,7 +164,7 @@ sequenceDiagram
     participant Keycloak
     Operator->>Web: Request reset, then confirm the named account
     Web->>Web: Check Operator authorization
-    Web->>Administration: ResetPasswordAsync(userId)
+    Web->>Administration: ResetPasswordAsync(operatorId, userId)
     Administration->>Provider: ResetPasswordAsync(userId)
     Provider->>Keycloak: Client-credentials token and read account username
     Provider->>Keycloak: PUT user reset-password with temporary credential
@@ -173,11 +175,12 @@ sequenceDiagram
 
 Resets generate passwords with the same 128-bit cryptographic randomness as
 creation. Keycloak's temporary credential sets `UPDATE_PASSWORD` without replacing
-other required actions, profile, roles, or enabled status. Operators may reset
-their own password; existing sessions are not revoked.
+other required actions, profile, roles, or enabled status. Operators can reset
+passwords only for other accounts; the capability rejects self-resets even if
+called outside the UI. Existing sessions are not revoked.
 
-`ResetPasswordResult` distinguishes success, a missing account, and provider
-failure using `UserManagementStatus`; its string representation omits credentials.
+`ResetPasswordResult` distinguishes success, a missing account, self-protection,
+and provider failure using `UserManagementStatus`; its string representation omits credentials.
 The operation is not retried. A failed or lost response discloses no credential,
 even if Keycloak applied the reset. Web explains this uncertainty and requires a
 fresh request and confirmation for another reset. On success, the Web page opens

@@ -39,6 +39,8 @@ The AppHost's `api` service-discovery reference remains unused
 | `/`, `/error`, `/not-found` | Razor pages | Static server-side rendering |
 | `GET /users` | `Users` Razor page | Operator-only InteractiveServer account card list with a side panel for the selected account; checks authorization before listing and every mutation, calls `IUserAdministration`, reloads settings after updates/deletion, and displays one-time credentials after confirmed password resets |
 | `GET /users/create` | `CreateUser` Razor page | Operator-only InteractiveServer form; each interactive submission validates input and authorization, invokes `IUserAdministration.CreateAsync`, and renders localized errors or one-time credentials without redirecting secrets |
+| `GET /profile` | `Profile` Razor page | Authenticated static page for every account role; displays username and name claims without caching and offers Keycloak profile/password actions |
+| `POST /profile/actions` | `ProfileActionEndpoint` adapter | Requires authentication and the CSRF check; accepts only the fixed `edit` and `change-password` actions and challenges the OpenID Connect scheme with the corresponding Keycloak application-initiated action |
 | `/access-denied` | `AccessDenied` Razor page | Localized permission-denied page |
 | `POST /display-language` | `DisplayLanguageEndpoint` adapter | Binds `locale` and `returnUrl` from the form, so a request failing the automatic CSRF check is rejected with 400; stores the chosen culture in a cookie when supported, redirects (302) to a validated local return path ([../cross-cutting/localization.md](../cross-cutting/localization.md)) |
 | `POST /authentication/login` | `LoginEndpoint` adapter | Requires the CSRF check; binds `returnUrl` from the form and starts the OpenID Connect challenge, returning to the validated local return path after sign-in |
@@ -73,18 +75,23 @@ classDiagram
     class LogoutEndpoint {
         <<endpoint>>
     }
+    class ProfileActionEndpoint {
+        <<endpoint>>
+    }
     class LocalReturnPath
     DisplayLanguageEndpointExtensions ..> DisplayLanguageEndpoint : register, map
     DisplayLanguageEndpoint ..> DisplayLanguageRequestCultureProvider : PreferenceCookieName
     AuthenticationEndpointExtensions ..> LoginEndpoint : register, map
     AuthenticationEndpointExtensions ..> LogoutEndpoint : register, map
+    AuthenticationEndpointExtensions ..> ProfileActionEndpoint : register, map
     DisplayLanguageEndpoint ..> LocalReturnPath : GetSafe
     LoginEndpoint ..> LocalReturnPath : GetSafe
 ```
 
-- All types are internal, in `ChronicleOfHeros.Web.Endpoints`, each in its own file. Each endpoint adapter maps exactly one endpoint and is registered as scoped through an explicit factory: `AddDisplayLanguageEndpoint` builds the display-language adapter from the supported cultures; `AddAuthenticationEndpoints` registers `LoginEndpoint` and `LogoutEndpoint`.
+- All types are internal, in `ChronicleOfHeros.Web.Endpoints`, each in its own file. Each endpoint adapter maps exactly one endpoint and is registered as scoped: `AddDisplayLanguageEndpoint` builds the display-language adapter from the supported cultures; `AddAuthenticationEndpoints` registers `LoginEndpoint`, `LogoutEndpoint`, and `ProfileActionEndpoint`.
 - Each adapter's static `Map(IEndpointRouteBuilder)` maps its route to a lambda that receives the adapter from DI, plus any `[FromForm]` values, and calls its private `Handle`.
 - `LoginEndpoint` and `LogoutEndpoint` add `RequireAntiforgeryTokenAttribute` metadata, so both posts require the CSRF check even without bound form values.
+- `ProfileActionEndpoint` accepts only its two fixed action names, requires authentication and the CSRF check, and carries the selected Keycloak action in protected OIDC state; the redirect event adds `kc_action` and requires `prompt=login` for password changes.
 - `LocalReturnPath.GetSafe` owns the return-path validation: it returns the value only when it is a decoded local path without backslashes or protocol-relative prefixes, and `/` otherwise.
 
 ## Render modes
@@ -175,10 +182,11 @@ flowchart TD
   Password-reset confirmation names the selected account. After a successful
   reset, the confirmation closes before the page requests the credential dialog
   for external delivery. Account selection is disabled while the dialog is open.
-  Self-disable, self-delete, and own Operator-role removal are disabled in the UI
-  and rejected by the capability using the authenticated subject. Operations are
-  serialized while pending; failures are localized and settings reload after
-  mutations. Failed listing offers **Retry**, not an empty success-shaped list.
+  When Operators select their own account, the **Reset password** and **Delete**
+  buttons, Operator checkbox, and account-access switch remain visible but disabled.
+  The capability rejects the same operations using the authenticated subject.
+  Operations are serialized while pending; failures are localized and settings
+  reload after mutations. Failed listing offers **Retry**, not an empty success-shaped list.
 - `ModalDialogManager` is scoped to the interactive circuit and permits one
   active dialog request; overlapping requests fail explicitly.
   `modal-dialog-host.js` also disposes active roots when circuit reconnection

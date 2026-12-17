@@ -9,7 +9,7 @@
   <data name="Player" xml:space="preserve"><value>Spieler</value></data>
   <data name="Operator" xml:space="preserve"><value>Operator</value></data>
   <data name="AccountAccess" xml:space="preserve"><value>Kontozugang</value></data>
-  <data name="SelfProtection" xml:space="preserve"><value>Du kannst dein eigenes Konto nicht deaktivieren oder löschen und deine eigene Operator-Rolle nicht entfernen.</value></data>
+  <data name="SelfProtection" xml:space="preserve"><value>Du kannst dein eigenes Konto nicht deaktivieren oder löschen, deine eigene Operator-Rolle nicht entfernen und dein eigenes Passwort nicht zurücksetzen. Ändere dein Passwort unter „Mein Profil“.</value></data>
   <data name="Save" xml:space="preserve"><value>Speichern</value></data>
   <data name="DangerZone" xml:space="preserve"><value>Gefahrenzone</value></data>
   <data name="ResetPassword" xml:space="preserve"><value>Passwort zurücksetzen</value></data>

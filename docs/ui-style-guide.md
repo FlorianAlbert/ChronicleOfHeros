@@ -70,7 +70,7 @@ means "on".
 | `.btn-block` | Full-width button, e.g. in a side panel. |
 | `.button-row` | Groups buttons that sit side by side. Wraps with a gap, so longer translations still fit. |
 | `.card` (+ `.card-interactive`, `.selected`) | A separated list item. Interactive cards are buttons; the selected one gets an ink border and a red marker on the left. |
-| `.panel`, `.panel-section` | An editing or detail surface, with sections divided by soft lines. |
+| `.panel`, `.panel-section` | An editing or detail surface, with sections divided by soft lines. A section that opens the panel has no line above it. |
 | `.danger-zone` | A red-bordered area that holds destructive actions apart from Save. |
 | `.confirmation-dialog` | A native modal `dialog` for confirming a destructive action. Open with `showModal()` to make the background inert; focus Cancel initially and support Escape to cancel. |
 | `.modal-dialog` | Neutral styling for a native modal `dialog` that is not a destructive confirmation. |

@@ -1,23 +1,41 @@
+/* Mirrors the house-style tokens in ChronicleOfHeros.Web/wwwroot/app.css; see docs/ui-style-guide.md. */
 .login-pf {
-    --paper: #f5f6f2;
-    --paper-raised: #ffffff;
+    --page: #f5f6f2;
+    --paper: #ffffff;
     --ink: #1d2630;
-    --ink-muted: #586169;
-    --rule: #cbd1c9;
-    --signal: #b9412a;
-    --pf-global--primary-color--100: var(--signal);
-    --pf-global--primary-color--200: var(--ink);
-    --pf-global--active-color--100: var(--signal);
-    --pf-global--FontFamily--text: "Trebuchet MS", sans-serif;
-    background: var(--paper);
+    --ink-hover: #34414e;
+    --muted: #586169;
+    --line: #cbd1c9;
+    --line-soft: #e3e7e0;
+    --accent: #b9412a;
+    --accent-soft: #fbeae6;
+    --accent-line: #efc2b8;
+    --ok: #3c7d4f;
+    --ok-soft: #edf3ee;
+    --warn: #7a5200;
+    --warn-soft: #fbf0d9;
+    --warn-line: #ecd3a0;
+    --info: #2c4f6e;
+    --info-soft: #e7ecf1;
+    --info-line: #c6d2dd;
+    --font-display: Georgia, "Times New Roman", serif;
+    --font-body: "Trebuchet MS", sans-serif;
+    --font-label: "Courier New", monospace;
+    --radius: 10px;
+    --radius-small: 6px;
+    --shadow-raised: 0 8px 24px rgb(29 38 48 / .12);
+    --pf-global--primary-color--100: var(--ink);
+    --pf-global--primary-color--200: var(--ink-hover);
+    --pf-global--active-color--100: var(--ink);
+    --pf-global--danger-color--100: var(--accent);
+    --pf-global--FontFamily--text: var(--font-body);
+    background: var(--page);
 }
 
 .login-pf body {
-    background:
-        linear-gradient(rgba(29, 38, 48, 0.025) 1px, transparent 1px) 0 0 / 100% 2rem,
-        var(--paper);
+    background: var(--page);
     color: var(--ink);
-    font: 1rem/1.6 "Trebuchet MS", sans-serif;
+    font: 1rem/1.6 var(--font-body);
     min-height: 100vh;
     margin: 0;
 }
@@ -27,7 +45,7 @@
 }
 
 #kc-header {
-    border-bottom: 1px solid var(--rule);
+    border-bottom: 1px solid var(--line);
     color: var(--ink);
     margin: 0 auto clamp(2.5rem, 7vw, 5rem);
     max-width: 1136px;
@@ -37,16 +55,17 @@
 
 #kc-header-wrapper {
     color: var(--ink);
-    font: 700 1.25rem Georgia, "Times New Roman", serif;
+    font: 700 1.25rem var(--font-display);
     letter-spacing: 0;
     padding: 0;
     text-transform: none;
 }
 
 .login-pf-page .card-pf {
-    background: var(--paper-raised);
-    border: 1px solid var(--ink);
-    box-shadow: 12px 12px 0 #d9ded5;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-raised);
     margin: 0 auto;
     max-width: 32rem;
     padding: clamp(1.25rem, 4vw, 2.5rem);
@@ -59,7 +78,7 @@
 
 h1#kc-page-title {
     color: var(--ink);
-    font: 500 clamp(2rem, 5vw, 2.75rem)/1.15 Georgia, "Times New Roman", serif;
+    font: 500 clamp(2rem, 5vw, 2.75rem)/1.15 var(--font-display);
     margin: 0;
     overflow-wrap: anywhere;
 }
@@ -71,14 +90,14 @@ h1#kc-page-title {
 .login-pf .pf-c-form__label,
 .login-pf .pf-c-form__label-text {
     color: var(--ink);
-    font: 700 0.75rem/1.5 "Courier New", monospace;
+    font: 700 0.75rem/1.5 var(--font-label);
     letter-spacing: 0.04em;
 }
 
 .login-pf .pf-c-form-control {
-    background-color: var(--paper-raised);
-    border: 1px solid var(--rule);
-    border-radius: 0;
+    background-color: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-small);
     color: var(--ink);
     font: inherit;
     min-height: 2.75rem;
@@ -86,73 +105,190 @@ h1#kc-page-title {
 }
 
 .login-pf .pf-c-form-control:hover {
-    border-color: var(--ink-muted);
+    border-color: var(--muted);
 }
 
 .login-pf .pf-c-form-control[aria-invalid="true"] {
-    border-color: var(--signal);
+    border-color: var(--accent);
 }
 
 .login-pf .pf-c-input-group {
     min-width: 0;
 }
 
+/* Join an input and its show-password toggle into one rounded control. */
+.login-pf .pf-c-input-group > .pf-c-form-control:not(:last-child) {
+    border-bottom-right-radius: 0;
+    border-top-right-radius: 0;
+}
+
+.login-pf .pf-c-input-group > .pf-c-button:last-child {
+    border-bottom-left-radius: 0;
+    border-left: 0;
+    border-top-left-radius: 0;
+}
+
 .login-pf .pf-c-button {
-    border-radius: 0;
-    font: 700 0.8rem/1.5 "Trebuchet MS", sans-serif;
+    border: 2px solid transparent;
+    border-radius: var(--radius-small);
+    font: 700 0.85rem/1.5 var(--font-body);
     min-height: 2.75rem;
+    padding: 0.6rem 1.1rem;
+}
+
+.login-pf .pf-c-button::after {
+    border: 0;
 }
 
 .login-pf .pf-c-button.pf-m-primary {
-    background-color: var(--signal);
-    color: var(--paper-raised);
-    padding: 0.8rem 1rem;
+    background-color: var(--ink);
+    color: var(--paper);
 }
 
 .login-pf .pf-c-button.pf-m-primary:hover {
-    background-color: var(--ink);
+    background-color: var(--ink-hover);
 }
 
-.login-pf .pf-c-button.pf-m-control,
 .login-pf .pf-c-button.btn-default {
-    background-color: var(--paper);
-    border: 1px solid var(--rule);
+    background: transparent;
+    border-color: var(--line);
     color: var(--ink);
+}
+
+.login-pf .pf-c-button.btn-default:hover {
+    border-color: var(--ink);
+}
+
+.login-pf .pf-c-button.pf-m-control {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    padding: 0.6rem 0.9rem;
+}
+
+.login-pf .pf-c-button.pf-m-control:hover {
+    border-color: var(--muted);
 }
 
 .login-pf a,
 .login-pf a:hover {
-    color: var(--signal);
+    color: var(--ink);
     text-underline-offset: 0.2rem;
 }
 
+.login-pf a:hover {
+    color: var(--ink-hover);
+}
+
 .login-pf :is(a, button, input, select, textarea):focus-visible {
-    outline: 2px solid var(--signal);
+    outline: 2px solid var(--accent);
     outline-offset: 4px;
 }
 
 .login-pf .pf-c-alert {
-    border: 1px solid var(--rule);
-    border-left: 3px solid var(--signal);
+    --alert-color: var(--info);
+    background: var(--info-soft);
+    border: 1px solid var(--info-line);
+    border-left: 3px solid var(--alert-color);
+    border-radius: var(--radius-small);
     box-shadow: none;
     color: var(--ink);
     overflow-wrap: anywhere;
 }
 
+.login-pf .pf-c-alert.pf-m-success {
+    --alert-color: var(--ok);
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    border-left-color: var(--alert-color);
+}
+
+.login-pf .pf-c-alert.pf-m-warning {
+    --alert-color: var(--warn);
+    background: var(--warn-soft);
+    border-color: var(--warn-line);
+    border-left-color: var(--alert-color);
+}
+
+.login-pf .pf-c-alert.pf-m-danger {
+    --alert-color: var(--accent);
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+    border-left-color: var(--alert-color);
+}
+
+.login-pf .pf-c-alert__icon {
+    color: var(--alert-color);
+}
+
 .login-pf .pf-c-alert__title {
     color: var(--ink);
-    font-family: "Trebuchet MS", sans-serif;
+    font-family: var(--font-body);
 }
 
 .login-pf .subtitle,
 .login-pf .instruction,
 .login-pf .pf-c-form__helper-text {
-    color: var(--ink-muted);
+    color: var(--muted);
 }
 
 .login-pf .pf-m-error,
 .login-pf .required {
-    color: var(--signal);
+    color: var(--accent);
+}
+
+.login-pf-page #kc-username {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.login-pf-page #kc-attempted-username {
+    padding: 0;
+    text-align: center;
+    width: 100%;
+}
+
+.login-pf-page #reset-login {
+    color: var(--muted);
+    display: inline-flex;
+    font-size: 0.8rem;
+    position: static;
+    text-decoration: none;
+    width: auto;
+}
+
+.login-pf-page #reset-login:hover {
+    color: var(--ink);
+    text-decoration: underline;
+}
+
+.login-pf-page #reset-login .kc-login-tooltip {
+    position: static;
+}
+
+.login-pf-page #reset-login .pficon-arrow {
+    display: none;
+}
+
+.login-pf-page #reset-login .kc-tooltip-text {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    color: inherit;
+    display: inline;
+    font: inherit;
+    opacity: 1;
+    padding: 0;
+    position: static;
+    text-shadow: none;
+    visibility: visible;
+    white-space: nowrap;
+}
+
+.login-pf-page #reset-login .kc-tooltip-text::after {
+    display: none;
 }
 
 /* Keycloak's required-fields header uses a floated grid that pushes the title off-centre. */
@@ -191,8 +327,9 @@ h1#kc-page-title {
 }
 
 #kc-locale-dropdown button {
-    background: var(--paper-raised);
-    border: 1px solid var(--rule);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-small);
     color: var(--ink);
     font: inherit;
     min-height: 2.75rem;
@@ -200,8 +337,8 @@ h1#kc-page-title {
 }
 
 #kc-locale-dropdown button:hover {
-    background: var(--paper);
-    border-color: var(--ink-muted);
+    background: var(--page);
+    border-color: var(--muted);
 }
 
 #kc-locale ul {
@@ -210,8 +347,10 @@ h1#kc-page-title {
     min-width: 100%;
     width: max-content;
     max-width: min(16rem, calc(100vw - 5rem));
-    background: var(--paper-raised);
-    border: 1px solid var(--rule);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-small);
+    box-shadow: var(--shadow-raised);
     padding: 0.25rem;
     text-align: left;
 }
@@ -234,13 +373,13 @@ h1#kc-page-title {
 
 #kc-locale-dropdown a:hover,
 #kc-locale-dropdown a:focus {
-    background: var(--paper);
+    background: var(--page);
     color: var(--ink);
     text-decoration: none;
 }
 
 #kc-locale-dropdown a:focus {
-    outline: 2px solid var(--signal);
+    outline: 2px solid var(--accent);
     outline-offset: -2px;
 }
 
@@ -249,8 +388,9 @@ h1#kc-page-title {
 }
 
 #kc-info-wrapper {
-    background: var(--paper);
-    border-top: 1px solid var(--rule);
+    background: var(--page);
+    border-top: 1px solid var(--line-soft);
+    border-radius: 0 0 var(--radius-small) var(--radius-small);
     font-size: 0.9rem;
     padding: 1rem;
 }
@@ -258,10 +398,6 @@ h1#kc-page-title {
 @media (max-width: 767px) {
     .login-pf-page {
         padding: 0 1.25rem 2rem;
-    }
-
-    .login-pf-page .card-pf {
-        box-shadow: 6px 6px 0 #d9ded5;
     }
 
     #kc-header {
