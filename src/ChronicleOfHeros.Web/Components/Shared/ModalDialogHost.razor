@@ -1,0 +1,53 @@
+@implements IDisposable
+@inject ModalDialogManager DialogManager
+
+@{
+    ModalDialogRequest? request = DialogManager.GetActiveRequest();
+}
+
+<ModalDialogFrame IsOpen="@(request is not null)"
+                  CssClass="@request?.CssClass"
+                  LabelledBy="@(request?.TitleId ?? string.Empty)"
+                  DescribedBy="@(request?.DescriptionId)"
+                  OnCancel="CancelAsync">
+    @if (request is not null)
+    {
+        <DynamicComponent @ref="DialogComponent" Type="@request.DialogType" Parameters="@GetParameters(request)" />
+    }
+</ModalDialogFrame>
+
+@code {
+    private DynamicComponent? DialogComponent { get; set; }
+
+    protected override void OnInitialized() => DialogManager.Changed += OnDialogChanged;
+
+    private Dictionary<string, object?> GetParameters(ModalDialogRequest request)
+    {
+        Dictionary<string, object?> parameters = new(request.Parameters)
+        {
+            [nameof(ModalDialog.TitleId)] = request.TitleId,
+            [nameof(ModalDialog.DescriptionId)] = request.DescriptionId,
+            [nameof(ModalDialog.Complete)] = (Func<object?, Task>)(result => DialogManager.CompleteAsync(request, result))
+        };
+        return parameters;
+    }
+
+    private Task CancelAsync()
+    {
+        if (DialogComponent?.Instance is ModalDialog dialog)
+        {
+            return dialog.CancelAsync();
+        }
+
+        DialogManager.CancelActive();
+        return Task.CompletedTask;
+    }
+
+    private void OnDialogChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        DialogManager.Changed -= OnDialogChanged;
+        DialogManager.CancelActive();
+    }
+}

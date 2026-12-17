@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="Settings" xml:space="preserve"><value>Settings for {0}</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="SetupPending" xml:space="preserve"><value>Sign-in setup pending</value></data>
+  <data name="SetupCompleted" xml:space="preserve"><value>Sign-in setup completed</value></data>
+  <data name="Roles" xml:space="preserve"><value>Roles</value></data>
+  <data name="Player" xml:space="preserve"><value>Player</value></data>
+  <data name="Operator" xml:space="preserve"><value>Operator</value></data>
+  <data name="AccountAccess" xml:space="preserve"><value>Account access</value></data>
+  <data name="SelfProtection" xml:space="preserve"><value>You cannot disable or delete your own account, remove your own Operator role, or reset your own password. Use My profile to change your password.</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="DangerZone" xml:space="preserve"><value>Danger zone</value></data>
+  <data name="ResetPassword" xml:space="preserve"><value>Reset password</value></data>
+  <data name="Delete" xml:space="preserve"><value>Delete</value></data>
+</root>

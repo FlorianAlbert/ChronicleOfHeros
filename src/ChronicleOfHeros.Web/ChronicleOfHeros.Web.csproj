@@ -5,7 +5,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../ChronicleOfHeros.AccountManagement.Contracts/ChronicleOfHeros.AccountManagement.Contracts.csproj" />
+    <ProjectReference Include="../ChronicleOfHeros.AccountManagement.Keycloak/ChronicleOfHeros.AccountManagement.Keycloak.csproj" />
     <ProjectReference Include="../ChronicleOfHeros.ServiceDefaults/ChronicleOfHeros.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Keycloak.Authentication" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
   </ItemGroup>
 
 </Project>

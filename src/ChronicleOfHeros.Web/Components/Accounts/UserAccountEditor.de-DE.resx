@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="Settings" xml:space="preserve"><value>Einstellungen für {0}</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Aktiviert</value></data>
+  <data name="Disabled" xml:space="preserve"><value>Deaktiviert</value></data>
+  <data name="SetupPending" xml:space="preserve"><value>Einrichtung bei der Anmeldung ausstehend</value></data>
+  <data name="SetupCompleted" xml:space="preserve"><value>Einrichtung bei der Anmeldung abgeschlossen</value></data>
+  <data name="Roles" xml:space="preserve"><value>Rollen</value></data>
+  <data name="Player" xml:space="preserve"><value>Spieler</value></data>
+  <data name="Operator" xml:space="preserve"><value>Operator</value></data>
+  <data name="AccountAccess" xml:space="preserve"><value>Kontozugang</value></data>
+  <data name="SelfProtection" xml:space="preserve"><value>Du kannst dein eigenes Konto nicht deaktivieren oder löschen, deine eigene Operator-Rolle nicht entfernen und dein eigenes Passwort nicht zurücksetzen. Ändere dein Passwort unter „Mein Profil“.</value></data>
+  <data name="Save" xml:space="preserve"><value>Speichern</value></data>
+  <data name="DangerZone" xml:space="preserve"><value>Gefahrenzone</value></data>
+  <data name="ResetPassword" xml:space="preserve"><value>Passwort zurücksetzen</value></data>
+  <data name="Delete" xml:space="preserve"><value>Löschen</value></data>
+</root>

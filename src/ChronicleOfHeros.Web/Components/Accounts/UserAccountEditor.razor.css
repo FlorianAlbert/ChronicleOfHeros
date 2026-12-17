@@ -1,0 +1,30 @@
+fieldset {
+    border: 0;
+    margin: 0;
+    min-width: 0;
+    padding: 0;
+}
+
+.user-panel-head {
+    align-items: center;
+    display: flex;
+    gap: .75rem;
+    margin-bottom: 1rem;
+}
+
+.user-panel-head .avatar {
+    height: 3rem;
+    width: 3rem;
+}
+
+.user-name {
+    overflow-wrap: anywhere;
+}
+
+.user-save {
+    margin: .25rem 0 1.5rem;
+}
+
+.danger-zone > .btn {
+    margin-bottom: .75rem;
+}

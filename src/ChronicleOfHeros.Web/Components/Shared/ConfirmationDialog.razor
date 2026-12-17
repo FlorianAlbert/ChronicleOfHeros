@@ -1,0 +1,62 @@
+@inject IStringLocalizer<ConfirmationDialog> Localizer
+@inherits ModalDialog<bool>
+
+<h2 id="@TitleId" class="section-label">@Title</h2>
+<p id="@DescriptionId">@Description</p>
+<div class="button-row">
+    <button type="button" class="btn btn-secondary" autofocus disabled="@Busy" @onclick="CancelAsync">@Localizer["Cancel"]</button>
+    <button type="button" class="btn btn-danger" disabled="@(Busy || ConfirmDisabled)" @onclick="ConfirmAsync">@ConfirmText</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Description { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string ConfirmText { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool ConfirmDisabled { get; set; }
+
+    [Parameter]
+    public EventCallback OnConfirm { get; set; }
+
+    private bool Busy { get; set; }
+
+    internal static Task<ModalDialogResult<bool>> ShowAsync(
+        ModalDialogManager dialogs, string title, string description, string confirmText, EventCallback onConfirm,
+        bool confirmDisabled = false, CancellationToken cancellationToken = default) =>
+        dialogs.ShowAsync<ConfirmationDialog, bool>(new Dictionary<string, object?>
+        {
+            [nameof(Title)] = title,
+            [nameof(Description)] = description,
+            [nameof(ConfirmText)] = confirmText,
+            [nameof(ConfirmDisabled)] = confirmDisabled,
+            [nameof(OnConfirm)] = onConfirm
+        }, "confirmation-dialog", cancellationToken);
+
+    public override Task CancelAsync() => Busy ? Task.CompletedTask : base.CancelAsync();
+
+    private async Task ConfirmAsync()
+    {
+        if (Busy || ConfirmDisabled)
+        {
+            return;
+        }
+
+        Busy = true;
+        try
+        {
+            await OnConfirm.InvokeAsync();
+        }
+        finally
+        {
+            Busy = false;
+        }
+
+        await CompleteAsync(true);
+    }
+}

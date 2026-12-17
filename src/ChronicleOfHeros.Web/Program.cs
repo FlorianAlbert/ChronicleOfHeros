@@ -1,17 +1,23 @@
+using ChronicleOfHeros.AccountManagement.Keycloak.DependencyInjection;
 using ChronicleOfHeros.Web.Components;
+using ChronicleOfHeros.Web.Components.Shared;
 using ChronicleOfHeros.Web.Endpoints;
 using ChronicleOfHeros.Web.Extensions;
 using ChronicleOfHeros.Web.Services.Localization;
 
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Localization;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.AddKeycloakAccountManagement();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+    .AddInteractiveServerComponents(options =>
+        options.RootComponents.RegisterForJavaScript<ModalDialogHost>("modal-dialog-host"));
+builder.Services.AddScoped<ModalDialogManager>();
 string[] supportedCultures = ["en-US", "de-DE"];
 builder.Services.AddLocalization();
 builder.Services.AddSingleton<IStringLocalizerFactory, MissingTranslationDiagnosticStringLocalizerFactory>();
@@ -19,6 +25,9 @@ builder.Services.Configure<RequestLocalizationOptions>(
     options => options.ConfigureDisplayLanguages(supportedCultures));
 
 builder.AddDisplayLanguageEndpoint(supportedCultures);
+builder.AddAuthenticationEndpoints();
+
+builder.AddKeycloakAuthentication();
 
 WebApplication app = builder.Build();
 
@@ -33,13 +42,15 @@ app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages:
 app.UseHttpsRedirection();
 app.UseRequestLocalization();
 
-app.UseAntiforgery();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
 app.MapDisplayLanguageEndpoint();
+app.MapAuthenticationEndpoints();
 
 app.MapDefaultEndpoints();
 

@@ -1,23 +1,17 @@
-using ChronicleOfHeros.Api.Authentication;
-using ChronicleOfHeros.Identity.AspNetCore;
+using ChronicleOfHeros.Api.Extensions;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
-
-builder.AddAspNetCoreIdentity();
-
-builder.AddAuthenticationEndpoints();
-builder.AddPlayerEndpoints();
+builder.AddKeycloakAuthentication();
 
 WebApplication app = builder.Build();
+
+app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapDefaultEndpoints();
-
-app.MapAuthenticationEndpoints();
-app.MapPlayerEndpoints();
 
 app.Run();

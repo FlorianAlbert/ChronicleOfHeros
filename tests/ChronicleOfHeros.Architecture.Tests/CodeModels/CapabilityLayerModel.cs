@@ -93,8 +93,11 @@ internal static class CapabilityLayerModel
             .FirstOrDefault();
     }
 
-    // Nested compiler-generated types (closures, state machines) share their declaring type's namespace, so they count for it.
-    private static bool IsCompilerGenerated(IType type) =>
+    /// <summary>
+    /// Returns whether the compiler generated the type. Nested compiler-generated types (closures, state machines) share their
+    /// declaring type's namespace, so callers count them for it and skip only top-level ones.
+    /// </summary>
+    internal static bool IsCompilerGenerated(IType type) =>
         type.IsCompilerGenerated
             || type.Name.Contains('<', StringComparison.Ordinal)
             || type.AttributeInstances.Any(attribute => attribute.Type.FullName == "System.Runtime.CompilerServices.CompilerGeneratedAttribute");

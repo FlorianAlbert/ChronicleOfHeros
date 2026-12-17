@@ -1,0 +1,60 @@
+@using ChronicleOfHeros.AccountManagement.Contracts
+@inject IStringLocalizer<UserList> Localizer
+
+<div class="user-columns section-label" aria-hidden="true">
+    <span>@Localizer["ColumnUser"]</span><span>@Localizer["ColumnStatus"]</span><span>@Localizer["Roles"]</span>
+</div>
+<ul class="user-list">
+    @foreach (UserSummary user in Users)
+    {
+        bool selected = user.Id == SelectedId;
+        <li @key="user.Id" data-user-id="@user.Id">
+            <button type="button" class="card card-interactive user-row @(selected ? "selected" : "") @(user.Enabled ? "" : "is-off")" aria-pressed="@selected" disabled="@Disabled" @onclick="() => OnSelect.InvokeAsync(user)">
+                <span class="user-cell">
+                    <span class="avatar @(user.Enabled ? "" : "avatar-off")" aria-hidden="true">@user.Username[..1].ToUpperInvariant()</span>
+                    <strong class="user-name">@user.Username</strong>
+                    @if (user.Id == OperatorId)
+                    {
+                        <span class="badge badge-ink">@Localizer["You"]</span>
+                    }
+                </span>
+                <span class="user-cell">
+                    <span class="status-dot @(user.Enabled ? "status-dot-on" : "status-dot-off")" title="@Localizer[user.Enabled ? "Enabled" : "Disabled"]">
+                        <span class="visually-hidden">@Localizer[user.Enabled ? "Enabled" : "Disabled"]</span>
+                    </span>
+                    @if (user.SetupPending)
+                    {
+                        <span class="badge badge-warn">@Localizer["SetupPendingBadge"]</span>
+                    }
+                </span>
+                <span class="user-cell">
+                    @if (user.Operator)
+                    {
+                        <span class="badge badge-accent">@Localizer["Operator"]</span>
+                    }
+                    @if (user.Player)
+                    {
+                        <span class="badge badge-info">@Localizer["Player"]</span>
+                    }
+                </span>
+            </button>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<UserSummary> Users { get; set; } = [];
+
+    [Parameter]
+    public string? SelectedId { get; set; }
+
+    [Parameter]
+    public string? OperatorId { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public EventCallback<UserSummary> OnSelect { get; set; }
+}

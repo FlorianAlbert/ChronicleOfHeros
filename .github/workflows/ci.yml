@@ -39,7 +39,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/Directory.Build.props', '**/*.csproj') }}
           restore-keys: nuget-${{ runner.os }}-
 
       - name: Restore tools
@@ -61,33 +61,16 @@ jobs:
           dotnet dev-certs https --check --trust
 
       - name: Install Playwright Chromium
-        run: pwsh "src/ChronicleOfHeros.AppHost.Tests/bin/$CONFIGURATION/net11.0/playwright.ps1" install --with-deps chromium
+        run: pwsh "tests/ChronicleOfHeros.AppHost.Tests/bin/$CONFIGURATION/net11.0/playwright.ps1" install --with-deps chromium
 
-      # The architecture tests carry no coverage extension, so each project runs separately.
-      - name: Test architecture
+      # Every test project references the coverage extension, so one run covers the solution.
+      # Architecture tests use dynamic instrumentation so they inspect unmodified assemblies.
+      - name: Test
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: >
-          dotnet test --project tests/ChronicleOfHeros.Architecture.Tests/ChronicleOfHeros.Architecture.Tests.csproj
-          --configuration "$CONFIGURATION" --no-build
+          dotnet test --configuration "$CONFIGURATION" --no-build
           --report-xunit-trx --results-directory "$RESULTS_DIR"
-
-      - name: Test identity capability
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: >
-          dotnet test --project src/ChronicleOfHeros.Identity.AspNetCore.Tests/ChronicleOfHeros.Identity.AspNetCore.Tests.csproj
-          --configuration "$CONFIGURATION" --no-build
-          --report-xunit-trx --results-directory "$RESULTS_DIR"
-          --coverage --coverage-output-format cobertura --coverage-output identity.cobertura.xml
-
-      # A step timeout fails instead of cancelling, so results still upload after a hang.
-      - name: Test AppHost
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 20
-        run: >
-          dotnet test --project src/ChronicleOfHeros.AppHost.Tests/ChronicleOfHeros.AppHost.Tests.csproj
-          --configuration "$CONFIGURATION" --no-build
-          --report-xunit-trx --results-directory "$RESULTS_DIR"
-          --coverage --coverage-output-format cobertura --coverage-output apphost.cobertura.xml
+          --coverage --coverage-output-format cobertura
 
       - name: Generate coverage report
         if: ${{ !cancelled() && hashFiles('TestResults/*.cobertura.xml') != '' }}
